@@ -1,7 +1,7 @@
 /* A quiet page, with the rhythm of a book. */
 @font-face {
   font-family: 'Zen Old Mincho';
-  src: url('../fonts/zen-old-mincho-regular.woff2?v=1758139e65') format('woff2');
+  src: url('../fonts/zen-old-mincho-regular.woff2?v=1758139e65b2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -651,7 +651,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 }
 [data-motion="on"] .is-visible .ink-drop::before {
   content: ''; position: absolute; inset: 0; opacity: 0;
-  background: url('../images/ku/chapter-3.webp') 50% 37.83% / 1562.5% 1250% no-repeat;
+  background: url('../images/ku/chapter-3.webp?v=3780740e372b') 50% 37.83% / 1562.5% 1250% no-repeat;
   mask-image: radial-gradient(ellipse 31% 38%, black 72%, transparent 100%);
   filter: grayscale(1) contrast(1.045);
   animation: touch-water 1.44s cubic-bezier(.44,.02,.7,.5) backwards;
