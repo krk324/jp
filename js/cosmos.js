@@ -1,0 +1,870 @@
+// The ring, the traveller, their reflection and the ground share one space.
+// Units are radii of the brushstroke, +y points down, +z towards the eye.
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const hero = document.querySelector('.hero');
+  if (!hero || !window.IntersectionObserver) return;
+  const tau = Math.PI * 2;
+  const {sin, cos, sqrt, exp, abs, pow, min, max} = Math;
+  const clamp = n => max(0, min(1, n));
+
+  // Seeded once, so the dots return to the same place on resize and on rewind.
+  function makeField(budget, garden) {
+    const data = new Float32Array(budget * 8);
+    let state = 1873;
+    const random = () => ((state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296);
+    const bell = () => random() + random() + random() - 1.5;
+    for (let i = 0; i < budget; i++) {
+      const u = random(), v = random(), w = random();
+      let x = 0, y = 0, z = 0, a = 1, type = 0;
+      const kind = i % 100;
+      if (garden) {
+        // Positions for the two interludes are calculated on the GPU.
+        x = random(); y = random(); z = random();
+      } else if (kind < 50) {
+        // Each of the bristles follows a different, slightly broken path.
+        const t = random(), brush = random(), twist = Math.floor(brush * 38);
+        const angle = -.57 + 5.97 * t + .029 * bell();
+        const pressure = .5 + .5 * cos(angle - 2.59);
+        const width = .024 + .16 * pressure + .038 * sin(4 * angle + .4);
+        const end = pow(t, 8) + pow(1 - t, 8);
+        const dry = pow(random(), 6);
+        const braid = sin(twist * 3.7 + 3 * angle + sin(angle * 5 + twist));
+        const r = .99 + .034 * sin(3 * angle) + .018 * cos(5 * angle)
+          + width * (.55 * braid + .22 * sin(twist + angle * 8) + bell() * (.09 + 2.5 * dry))
+          + .125 * end * sin(twist * 5);
+        x = r * cos(angle);
+        y = r * sin(angle) * .973;
+        z = .13 * sin(2 * angle) + width * (cos(twist * 3.7 + angle * 3) + bell() * .42);
+        a = (.7 + .7 * pressure) * (.31 + .69 * (1 - dry)) * (1 - .77 * end);
+        // Leave a breath of space for the standing figure.
+        if (y > .4) a *= 1 - .98 * exp(-x * x * 13);
+      } else if (kind < 57) {
+        // A standing figure defined by clouds sampled around the head,
+        // shoulders, sleeves and legs. The outside layer drifts off like ash.
+        type = 1;
+        const theta = random() * tau;
+        const h = random();
+        const side = random() < .5 ? -1 : 1;
+        const part = random();
+        const rim = .65 + .35 * random();
+        let r;
+        if (part < .15) {
+          r = .037 * sqrt(1 - (2 * h - 1) ** 2);
+          x = 0; y = .41 + .102 * h; z = .01;
+        } else if (part < .6) {
+          r = h < .13 ? .025 + .059 * clamp((h - .035) / .095)
+            : .083 - .02 * sin((h - .13) * 4.5) + .008 * h;
+          r *= 1 + .044 * cos(theta * 8 + h);
+          x = 0; y = .5 + .332 * h; z = 0;
+        } else if (part < .76) {
+          r = .018 * (1 - h * .33);
+          x = side * (.072 + .022 * sin(h * 2.4));
+          y = .548 + .255 * h; z = 0;
+        } else {
+          r = .034 - .013 * h;
+          x = side * (.034 + .012 * h);
+          y = .81 + .305 * h; z = side * (.035 * h);
+        }
+        x += r * sin(theta) * rim;
+        z += r * cos(theta) * rim * .79;
+        const loose = pow(random(), 6);
+        x += .006 * bell() + loose * (.13 * bell() + .08);
+        y += .006 * bell() + loose * .1 * bell();
+        z += .06 + loose * .1 * bell();
+        a = (.28 + .6 * pow(abs(sin(theta)), 5) + .14 * sin(20 * y + theta)) * (1 - .66 * loose);
+        if (v < .18) {
+          type = 2; y = 1.14 + (1.14 - y) * .65; x += .04 * bell(); a *= .46;
+        }
+      } else if (kind < 76) {
+        // A field of raked, receding waves, clustered into crests.
+        type = 3;
+        const line = Math.floor(random() * 164);
+        x = (random() - .5) * 10;
+        z = (line / 164 - .62) * 5.2 + .012 * bell();
+        y = 1.14 + .006 * bell();
+        a = .26 + .86 * pow(random(), 4) + .45 * cos(line * 2.15) ** 12;
+      } else if (kind < 87) {
+        // Silver threads are distributed by distance along the waterline.
+        type = 6;
+        const thread = Math.floor(random() * 38);
+        x = (random() - .5)*7.8;
+        y = thread / 38;
+        z = .015 * bell();
+        a = .54 + .71*random();
+      } else if (kind < 94) {
+        type = 4;
+        x = (random() - .5) * 8;
+        y = (random() - .5) * 5;
+        z = random() * 4 - 2.2;
+        a = .04 + .7 * pow(random(), 6);
+      } else {
+        // A long, loose tail leaving the unfinished stroke.
+        type = 5;
+        const strand = random(), d = random() * 2.1;
+        x = .51 + d;
+        y = -.65 - .36*d - .22*sin(d*3.7 + strand * 2) + .05 * bell() + .3 * d * bell();
+        z = .36 * bell();
+        a = .1 + .56 * (1 - d / 2.1);
+      }
+      const n = i * 8;
+      data[n] = x; data[n+1] = y; data[n+2] = z; data[n+3] = a;
+      data[n+4] = u; data[n+5] = v; data[n+6] = w; data[n+7] = type;
+    }
+    return data;
+  }
+
+  const common = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec4 source;
+    layout(location=1) in vec4 seed;
+    uniform vec2 frame, origin;
+    uniform float unit, scale, time, passage, verse;
+    uniform vec3 cursor, tap;
+    out float intensity, hue, soft;
+    const float tau = 6.2831853;
+    mat2 rot(float a) {
+      float c=cos(a), s=sin(a);
+      return mat2(c,s,-s,c);
+    }
+    float sq(float a) { return a*a; }
+    // A physical perspective projection followed by interaction in screen space.
+    void emitPoint(vec2 pos, float size, float alpha, float blur) {
+      vec2 d = pos - cursor.xy;
+      float reach = exp(-dot(d,d)*6.6)*cursor.z;
+      pos += reach * (vec2(-d.y,d.x)*.78 + d*.32);
+      vec2 hit = pos - tap.xy;
+      float dist = length(hit);
+      float pulse = exp(-sq((dist - tap.z * 1.32)*6.)) * (1.-smoothstep(.0,2.25,tap.z));
+      pos += hit / max(.001,dist) * pulse * .21;
+      vec2 uv = origin + pos * unit / frame;
+      gl_Position = vec4((uv-.5) * vec2(2.,-2.),0.,1.);
+      gl_PointSize = clamp(scale * size * (1. + .62 * pulse + .36 * reach),1.,30.);
+      intensity = alpha * (1. + 1.5 * pulse + 1.26 * reach);
+      soft = blur;
+      hue = seed.y;
+    }
+  `;
+
+  const sky = common + `
+    void main() {
+      float t = time, f = passage;
+      float yaw = smoothstep(.0,.62,f);
+      float open = smoothstep(.17,.72,f);
+      float dust = smoothstep(.36,.94,f);
+      float turn = seed.z * tau, wave = .5 + .5 * cos(t * (.52 + seed.x) + turn * 6.);
+      float start = 1.-smoothstep(.0,2.65,t + .76 * seed.x);
+      vec3 p = source.xyz;
+      float light = source.w;
+      float grain = pow(seed.x, 7.);
+      float size = .87 + seed.y*.9 + 1.32*grain;
+      float type = seed.w;
+      float mist = 0.;
+      if (type > 5.5) {
+        float strand = p.y;
+        float shore = smoothstep(.11,1.34,abs(p.x));
+        float current = sin(p.x*2.47 + t*.28 + strand*2.5);
+        float curl = sin(p.x*3.45 - t*.23 + strand*1.5);
+        float ridge = .21*current + .108*curl;
+        p.z += (strand-.5)*.59;
+        p.y = 1.146 + .013*cos(27.*abs(p.x)-t) + shore*(ridge - .096 + .12*strand);
+        light *= (.55+.46*current*current)*(.53+1.36*pow(seed.x,5.));
+        size *= 1.06;
+      } else if (type < .5 || type > 4.5) {
+        float a = atan(p.y,p.x);
+        float bristle = sin(p.z*9. + a*5. - t*.45);
+        p.xy *= 1. + .022*bristle + .016*sin(2.*a+ t*.62);
+        p.xy = rot(.048*sin(2.*a - t*.35) + .095*sin(t*.31+seed.y*3.) + .21*start) * p.xy;
+        p.z += .058*cos(4.*a + t*.42);
+        light *= .56 + .76*sq(cos(a*2. - t*.47 + p.z*4.));
+        if (verse > .5) light += light*1.7*pow(.5+.5*cos(a-verse*2.094),7.);
+        float blow = .66*start + open * (.45 + seed.x * .74);
+        p += blow * vec3(seed.xy-.5, seed.z-.5);
+        p.xy = rot(open*(.52 + .24*sin(turn))) * p.xy;
+        p.xz = rot(-.68*yaw + cursor.x*.06) * p.xz;
+        // Very sparse larger points form a faint penumbra around the stroke.
+        if (seed.y < .043) {
+          size = 9. + grain * 15.;
+          light *= .067;
+          mist = 1.;
+        }
+      } else if (type < 2.5) {
+        float release = smoothstep(.19,.68,f + .11*seed.x);
+        float spread = .16*start + release;
+        p.xy += .006*vec2(sin(14.*p.y + t + turn), cos(turn+t));
+        p.xy += spread*vec2(.95*seed.x + .43*sin(turn+4.*p.y), -1.5*seed.y);
+        p.z += .42*spread*cos(turn);
+        if (type > 1.5) p.x += .025*sin(120.*p.y+t*2.);
+        size *= .86;
+        light *= 1.64;
+      } else if (type < 3.5) {
+        float r = length(p.xz);
+        float shore = smoothstep(.15,2.32,abs(p.x));
+        float ridge = sin(2.5*p.x + 3.8*p.z + t*.26) + .7*sin(5.8*p.x - p.z*3.1 - t*.31);
+        float billow = sin(p.x*9. + p.z*7. - .63*t + ridge);
+        p.y += shore * (.135*ridge + .041*billow - .1) + .012*cos(28.*r - t*2.1);
+        p.y += .005*billow;
+        light *= (.35 + .65*sq(cos(30.*r-t*.64)) + .55*shore)*smoothstep(-3.2,-1.,p.z);
+        light *= 1.-smoothstep(1.18,2.1,p.z);
+        size *= 1.25;
+        light *= 1.67;
+      } else {
+        p.xy += .07*vec2(sin(.23*t+turn), cos(.39*t + 3.*turn));
+        p.z += .06*sin(.39*t+turn);
+        size *= 1.29;
+        if(seed.y < .07) { size *= 5.; light *= .12; mist = 1.; }
+      }
+      // Approach, orbit and pass through the ring. Every point ends up
+      // on the same rolling surface, including the traveller and the stars.
+      p.xz = rot(.19*sin(3.14*yaw) - .037*cursor.x)*p.xz;
+      p.y -= yaw*.62;
+      p.z += open*2.52;
+      float zoom = 3. / max(.42, 3. - p.z);
+      vec2 pos = p.xy*zoom;
+      float fade = 1.-smoothstep(1.88,2.64,p.z);
+      float field = smoothstep(.47,.87,f + seed.z*.13);
+      // Keep the vanishing point open during the closest pass.
+      float flight = sin(3.14159*smoothstep(.23,.87,f));
+      float sweep = .8*flight*(1.-field);
+      pos = rot(sweep*.45)*pos;
+      pos *= 1. + sweep*exp(-dot(pos,pos)*.56);
+      float x = (seed.x-.5)*max(5.4, 1.42*frame.x/unit);
+      float depth = floor(seed.y * 77.)/77.;
+      float crest = sin(x*2.3 + depth*6. + t*.32) + .52 * sin(3.2*x - depth*6. + t*.21);
+      float y = (depth-.52)*1.95 + crest*(.25+.37*depth) + .009*seed.z;
+      pos = mix(pos, vec2(x, y + .42 - .79*dust), field);
+      light = mix(light*fade, .3 + .44*sq(crest) + .57*seed.z, field);
+      pos.y += .75*sin(pos.x*2.1 + t*.4 + seed.z*1.1)*flight*field*(1.-field);
+      light *= 1. - .34*flight;
+      size = mix(size*clamp(zoom,.55,2.42),.96 + depth*1.42 + .74*seed.z,field);
+      light *= .39 + .59*wave + grain*.66;
+      light *= mix(.8,1.,1.-start);
+      float portrait = step(.55,origin.y);
+      vec2 screen = origin + pos*unit/frame;
+      float typeMask = mix(smoothstep(.14,.49,screen.x),smoothstep(.29,.51,screen.y),portrait);
+      light *= mix(.18+.82*typeMask,1.,yaw);
+      light *= .38+.62*smoothstep(.05,.16,screen.y);
+      // A tap releases an echo below the figure, even in empty space.
+      if (type == 6. && tap.z < 2.75 && f < .34) {
+        float age = max(.0,tap.z-.26);
+        float r = 1.86*(1.-exp(-1.25*age));
+        float echo = abs(length(vec2(pos.x-tap.x, (pos.y-1.14)*3.5))-r);
+        light *= 1. + 5.*exp(-sq(echo*12.))*(1.-smoothstep(.0,2.4,age));
+      }
+      emitPoint(pos,size,light,mist*(1.-field));
+    }
+  `;
+
+  const ink = common + `
+    uniform int scene;
+    // stage = previous page, current page, transition, page progress.
+    uniform vec4 stage;
+    uniform float turn;
+
+    vec3 projectInk(vec3 q, float tilt, float spin) {
+      q.xz = rot(spin) * q.xz;
+      q.yz = rot(tilt) * q.yz;
+      return vec3(q.xy * 3.5/(3.5-q.z), .86+.6*q.z);
+    }
+
+    // A seed keeps its identity from one page to the next. The third
+    // component is the amount of ink that settles on the paper.
+    vec3 drawing(int leaf) {
+      float u = source.x, v = source.y, w = source.z;
+      float t = time, s = stage.w-.5;
+      float f = seed.x + seed.y + seed.z - 1.5;
+      float a = tau*v;
+      float x = (u-.5)*2.65;
+      float drift = .09*t + s;
+      vec2 axis = vec2(cos(a),sin(a));
+      if (scene == 1) {
+        if (leaf == 0) {
+          // Chicago. Broken columns above the lake and their moving reflections.
+          float j = floor((x+1.35)*16.);
+          float roof = fract(sin(j*4.71)*713.81);
+          float tower = step(abs(j-17.),1.) + step(abs(j-28.),.5);
+          float h = (.12 + .48*roof + tower*.54) * (1.-.58*abs(x));
+          float line = .22+.014*sin(4.*x);
+          if (tower > .5 && v > .82) {
+            x = (j+.5)/16.-1.35 + .34*(x - ((j+.5)/16.-1.35));
+          }
+          vec2 q = vec2(x, line - h * v);
+          q.x += .009*f;
+          if (w < .31) {
+            float wave = .047*sin(87.*v+t*1.14);
+            q.y = line + v*h*.76;
+            q.x += (wave + .23*f)*v + .009*sin(v*300.+t);
+            return vec3(q, .63*(1.-v));
+          }
+          if (w > .87) {
+            float r = .246*sqrt(u);
+            return vec3(vec2(.65,-.57) + axis*r, .35+.44*u);
+          }
+          q.y += .024*sin(4.*x+drift) + .017*f;
+          q.x += .11*(s+.24*sin(.28*t))*(line-q.y);
+          return vec3(q,(.56+.48*roof+.33*tower)*(1.-smoothstep(.82,1.31,abs(x))));
+        }
+        if (leaf == 1) {
+          // Overlapping routes, rising against the current.
+          float b = floor(w*34.)/34.;
+          float y = .41 - 1.16*u*u + .34*cos(u*4.3+b*3.+drift*2.)
+            + (b-.5)*(.51+u*.31) + (.035+.43*pow(v,4.))*f;
+          return vec3(x,y,(1.-smoothstep(.84,1.32,abs(x)))*(.56+.86*w));
+        }
+        if (leaf == 2) {
+          // A lattice of value. When the account reaches the loss, the
+          // planes shear apart and fall at staggered, reversible speeds.
+          vec3 q = floor(source.xyz*32.)/31.-.5;
+          if (seed.x < .18) q.x = sign(q.x)*.5;
+          else if (seed.x < .36) q.y = sign(q.y)*.5;
+          else if (seed.x < .54) q.z = sign(q.z)*.5;
+          q += (seed.xyz-.5)*.017;
+          float drop = smoothstep(.0,1.,clamp((turn-.26*w-.08*seed.x)*1.56,.0,1.));
+          vec3 ink = projectInk(q*1.25,.44+.1*sin(.23*t),drift+.51);
+          float edges = step(.48,abs(q.x)) + step(.48,abs(q.y)) + step(.48,abs(q.z));
+          ink.z *= .43 + .98*edges;
+          ink.x += drop*(1.64*(seed.x-.5)+.16*sin(t+v*12.));
+          ink.y = mix(ink.y-.24*drop, .57+.21*f+.04*sin(13.*ink.x+t), drop*drop);
+          ink.z *= 1.-.53*drop;
+          return ink;
+        }
+        float r = .94+.032*f+.15*pow(w,6.);
+        vec3 pt = vec3(cos(a)*r,sin(a)*r,0.);
+        pt.xz = rot(floor(23.*u)*.137+drift)*pt.xz;
+        return projectInk(pt,-.43,.5*sin(drift));
+      }
+      if (scene == 2) {
+        if (leaf == 0) {
+          float coil = sin(3.*a+7.*u+.38*t);
+          float r = .16+.94*u*u+(.034+.19*u)*f+(.055+.12*u)*coil;
+          vec3 q = vec3(axis*r,.27*sin(4.*a+u*7.)+.084*f);
+          q.xy = rot(drift*1.53)*q.xy;
+          return projectInk(q,.67+.26*cos(.34*t),.54*sin(.27*t)+s)*vec3(1.,1.,1.-.63*u);
+        }
+        if (leaf == 1) {
+          // Twelve rests. Only the space between the lines breathes.
+          float n = floor(u*12.)/11.;
+          float r = .21 + n*(.73+.126*sin(t*.77-2.5*n+s)) + .013*f;
+          return vec3(axis*r*(1.+.018*cos(a*4.+n*5.+drift)), .32+.54*w);
+        }
+        if (leaf == 2) {
+          float k = w < .5 ? -1. : 1.;
+          float r = .64+.037*f+.16*pow(u,6.);
+          vec3 q = vec3(axis*r, .38*(u-.5));
+          q.xz = rot(k*(.53+.42*sin(drift*2.)))*q.xz;
+          q.x += k*(.35+.14*sin(.4*t+s));
+          return projectInk(q,.54,s*.71);
+        }
+        if (leaf == 3) {
+          float b = floor(w*41.)/41.;
+          float l = .28*b + drift;
+          vec3 q = vec3(.92*sin(2.*a+l),.61*cos(3.*a+l),.44*sin(5.*a+l));
+          return projectInk(q + .14*(u-.5) + f*.033,.43*sin(drift),s);
+        }
+        float r = .49+.56*pow(u,3.)+.052*f+turn*(.14+.41*w);
+        vec2 q = axis*r + .04*vec2(sin(4.*a+drift),cos(3.*a+drift));
+        return vec3(q,(1.-u*.66)*(1.-.49*turn));
+      }
+      if (scene == 3) {
+        if (leaf == 0) {
+          float age = mod(t + 1.2,6.6);
+          if (u < .14) {
+            float fall = smoothstep(1.7,3.65,age);
+            float h = (1.-smoothstep(3.6,3.73,age))*smoothstep(.0,1.1,age);
+            float r = .096*sqrt(w) * h;
+            return vec3(axis*r*vec2(1.,1.+fall*.7) + vec2(.022*f,-.63+.88*fall),h);
+          }
+          float since = mod(age+2.95,6.6);
+          float r = mix(.11,1.43,w);
+          float front = r-since*.58+.17;
+          float d = .11*sin(36.*front)*exp(-2.2*abs(front))*smoothstep(.0,.24,since);
+          float ridge = .5+.5*cos(r*48.-1.6*t);
+          vec2 q = axis*r*vec2(1.,.25+s*.22) + vec2(0.,.25+d+.018*f);
+          return vec3(q,(.13+.72*pow(ridge,6.)+abs(d)*9.)*(1.-smoothstep(.56,1.44,r)));
+        }
+        float r = .85 + .062*f;
+        vec3 circle = vec3(axis*r,.26*cos(3.*a+drift));
+        circle.xz = rot(u*tau+drift)*circle.xz;
+        return projectInk(circle,.96+.37*sin(t*.35),s);
+      }
+      if (scene == 8) {
+        // Wisps rising from the edge of the photographic emulsion.
+        float r = .79 + .37*u*u+.049*sin(a*4.+t*.18+u*4.)+.13*f;
+        return vec3(axis*r,(1.-u)*.66);
+      }
+      float b = floor(w*65.)/65.;
+      if (scene == 9) {
+        // A field, a seed and a slow unfurling.
+        float r = .16+.75*sqrt(u)+.026*f;
+        float phi = floor(u*1300.)*2.39996+drift;
+        vec3 q = vec3(r*cos(phi),r*sin(phi),.22*sin(5.*phi+4.*r+drift)+.064*f);
+        q.xy += .038*axis;
+        return projectInk(q,.53+float(leaf)*.46,.43*cos(drift));
+      }
+      if (scene == 10) {
+        float z = sin(x*3.+b*3.+drift*4.)*.52 + .17*cos(8.*x+b*5.-.52*t);
+        float h = z*(1.-.46*abs(x))+.32*(b-.5)+.027*f;
+        return vec3(x,h*(1.+.29*float(leaf)),(.64+.49*cos(b*7.))*(1.-smoothstep(.79,1.33,abs(x))));
+      }
+      if (scene == 11) {
+        float h = pow(abs(x),.63) * (.82*b + .23*sin(b*4.+drift+x));
+        return vec3(x,.45-h-.42*b+.035*f+.11*sin(x*3.+drift),(.49+.62*v)*(1.-smoothstep(1.02,1.33,abs(x))));
+      }
+      if (scene == 12) {
+        float k = w < .5 ? -1. : 1.;
+        float r = .68+.14*sin(3.*a+drift+u*2.)+.036*f;
+        vec3 q = vec3(axis*r,.26*cos(a*3.+drift)+.25*(u-.5));
+        q.xz = rot(k*(.8+.31*sin(2.*drift))) * q.xz;
+        q.x += k*.47;
+        return projectInk(q,.35,s*.44);
+      }
+      if (scene == 14) {
+        // One continuous strand folds back through itself at the signature.
+        float k = a+.13*t;
+        float twist = .14*sin(3.*k+drift)+.023*f+.12*pow(w,6.)*f;
+        vec3 q = vec3(1.11*cos(k), .51*sin(k*2.)+twist, .33*sin(k));
+        q.yz = rot(.27*sin(.4*t)+s)*q.yz;
+        q.xy = rot(-.19+.23*s)*q.xy;
+        return vec3(q.xy, (.36+.42*seed.y)*(.68+.35*cos(k*3.+t*.28)));
+      }
+      float h = fract(u+t*.063)*2.-1.;
+      float r = (.045+.88*pow(abs(h),1.7))*(.68+.32*w);
+      return projectInk(vec3(axis.x*r,h,axis.y*r)+.025*f,.35*cos(drift),drift);
+    }
+
+    void main() {
+      float u = source.x, v = source.y, w = source.z;
+      float t = time, p = passage - .5;
+      float fuzz = seed.x + seed.y + seed.z - 1.5;
+      float angle = tau * v;
+      float alpha = .26 + .82 * seed.z;
+      float size = 1.05 + .92 * seed.y + 1.32 * pow(w,10.);
+      vec2 point;
+      if (scene == 7) {
+        // The same surface as the prologue, seen edge on. Two bands
+        // winding in opposite directions leave an unbroken pool of ink.
+        float x = (u-.5)*6.;
+        float layer = w < .58 ? 1. : -1.;
+        float band = floor(v*68.)/68.;
+        float phase = x * 1.96 + layer * (1.11 + t * .22 + 3.3*p);
+        float y = cos(phase + band*2.95) * .34 + .19*sin(x*3.36 - t*.31 + v*2.9);
+        float fold = sin(phase*.61 + 4.*band + .33*t);
+        float space = 1.-smoothstep(.0,1.1,abs(x));
+        y += .95*(band-.5) + .19*fold;
+        y *= .48 + .55*abs(sin(phase*.73));
+        y += layer * (.66 + .33*space + 1.1*p);
+        point = vec2(x,y+.022*fuzz);
+        if (frame.x < frame.y) point.y *= 1.73;
+        alpha *= (.48+.85*sq(fold))*smoothstep(.35,.87,length(point));
+        size *= 1.22;
+      } else if (scene <= 3 || scene >= 8) {
+        vec3 art = drawing(int(stage.y));
+        if (stage.z < 1.) {
+          float z = smoothstep(.0,1.,clamp((stage.z-.19*seed.x)*1.24,.0,1.));
+          art = mix(drawing(int(stage.x)),art,z);
+          float scatter = sin(z*3.141593);
+          art.xy += scatter*(seed.xy-.5)*.76;
+          art.z *= 1.-.36*scatter;
+        }
+        point = art.xy;
+        point *= 1.+.26*(stage.w-.5);
+        point += cursor.z*.05*vec2(cursor.y,-cursor.x)*(w-.5);
+        alpha *= art.z*(.94+.21*sin(seed.x*7.+t*.9));
+        size *= 1.16;
+      } else if (scene == 4) {
+        // Two currents part around the words, then meet again.
+        float x = (u-.5)*6.6;
+        float band = floor(56.*v)/56.;
+        float bend = 1.2*sin(x*1.92 + band*2.7 + t*.24 + p*3.);
+        float layer = w < .37 ? -1. : 1.;
+        float y = layer*(.24*bend + .31*cos(x*2.55 - t*.28) + (band-.5)*.86);
+        point = vec2(x,y + .088*fuzz*pow(seed.x,2.) + .17*x);
+        alpha *= (.43+1.08*pow(w,3.))*smoothstep(.42,1.46,abs(x));
+        alpha *= .71 + .51*sq(sin(4.1*x + t*.33));
+      } else if (scene == 5) {
+        // Dry garden. Raked ellipses pass around two rough stone islands.
+        float side = u < .52 ? -1. : 1.;
+        bool narrow = frame.x < frame.y * 1.18;
+        vec2 stone = narrow ? vec2(1.07*side, -1.45*side) : vec2(1.57*side, .39*side);
+        float rake = .31*p + .044*sin(t*.29);
+        float r = floor(w*32.)*.065 + .39 + .015*fuzz;
+        if (v < .16) {
+          vec3 rock = vec3(cos(tau*v/.16)*sqrt(w), -sqrt(1.-w), sin(tau*v/.16)*sqrt(w));
+          rock.y *= 1. + .21*sin(5.*rock.x + side) + .09*sin(6.*rock.z);
+          point = stone + vec2(.35*rock.x, .21*rock.z + (.28 + side*.065)*rock.y);
+          point += vec2(.013*fuzz,.016*(seed.x-.5));
+          alpha *= .41 + 1.08*smoothstep(-.5,.84,rock.x - rock.z);
+          size *= 1.25;
+        } else {
+          float a = tau*(v-.16)/.84;
+          point = stone + vec2(cos(a),(.52+.14*p)*sin(a))*r;
+          point.y += .024*sin(4.*a + t*.4 + 3.*p) + .012*sin(7.*a+r*3.);
+          alpha *= (.74+.71*sq(cos(r*5.-.7*t)))*(1.-smoothstep(.72,2.5,r));
+        }
+        point = rot(rake)*point*(1. + .38*p);
+        alpha *= narrow ? smoothstep(.68,1.18,length(point*vec2(1.,.76))) : smoothstep(.5,1.08,abs(point.x));
+      } else {
+        float a = -.58 + 5.78*u + p*.38;
+        float pressure = .5-.5*cos(a+.52);
+        float r = 1.02 + .016*cos(3.*a+t*.32) + (.04 + .23*pressure)*fuzz*(.3+v);
+        point = vec2(cos(a),sin(a))*r*(1.-p*.22);
+        alpha *= (.49+.55*pressure)*(1.-smoothstep(.82,1.,u));
+      }
+      if (scene == 4 && frame.x < frame.y*1.21) {
+        point.y += sign(point.x) * 1.01;
+      }
+      vec2 uv = point * unit / frame;
+      alpha *= 1.-smoothstep(.36,.5,abs(uv.y));
+      if (scene == 7) {
+        vec2 area = frame.x < frame.y ? vec2(.34,.156) : vec2(.21,.19);
+        alpha *= smoothstep(.62,1.19,length(uv / area));
+      }
+      if (scene < 4 || scene >= 8) alpha *= 1.-smoothstep(.38,.5,abs(uv.x));
+      emitPoint(point, size, alpha, .0);
+    }
+  `;
+
+  const fragment = `#version 300 es
+    precision highp float;
+    in float intensity, hue, soft;
+    out vec4 color;
+    void main() {
+      vec2 d = gl_PointCoord*2.-1.;
+      float r = dot(d,d);
+      float core = exp(-3.8*r) + .17*(1.-smoothstep(.05,1.,r));
+      vec3 tint = mix(vec3(.85,.92,1.), vec3(1.,.94,.82), hue);
+      color = vec4(tint * intensity * mix(core,exp(-4.*r),soft),1.);
+    }
+  `;
+
+  function compile(gl, vertex) {
+    const program = gl.createProgram();
+    for (const [type, code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, code);
+      gl.compileShader(shader);
+      gl.attachShader(program,shader);
+      gl.deleteShader(shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program,gl.LINK_STATUS)) {
+      console.warn('Particle field unavailable', gl.getProgramInfoLog(program));
+      gl.deleteProgram(program);
+      return null;
+    }
+    const uniforms = {};
+    for (const name of ['scene','frame','origin','unit','scale','time','passage','verse','cursor','tap','stage','turn']) {
+      uniforms[name] = gl.getUniformLocation(program,name);
+    }
+    return { program, uniforms };
+  }
+
+  // An offscreen plate receives the smaller chapter drawings. Reusing one
+  // context across all the plates avoids exhausting mobile WebGL contexts.
+  function renderer(canvas, isInk, budget) {
+    const gl = canvas.getContext('webgl2', { alpha:false, antialias:false, depth:false, powerPreference:'low-power' });
+    if (!gl) return;
+    const shaders = compile(gl,isInk ? ink : sky);
+    if (!shaders) return;
+    const {program, uniforms: u} = shaders;
+    gl.useProgram(program);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,makeField(budget,isInk),gl.STATIC_DRAW);
+    for (let n=0; n<2; n++) {
+      gl.enableVertexAttribArray(n);
+      gl.vertexAttribPointer(n,4,gl.FLOAT,false,32,16*n);
+    }
+    return (view, now, passage, focus) => {
+      const {width, height, pose, scene, pointer, tap, ctx} = view;
+      if (gl.isContextLost()) return;
+      if (canvas.width < width || canvas.height < height || !isInk) {
+        if (canvas.width !== width) canvas.width = isInk ? max(canvas.width,width) : width;
+        if (canvas.height !== height) canvas.height = isInk ? max(canvas.height,height) : height;
+      }
+      gl.viewport(0,0,width,height);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (scene) {
+        gl.uniform1i(u.scene,scene);
+        gl.uniform4f(u.stage,view.from,view.leaf,view.blend,view.progress);
+        gl.uniform1f(u.turn,view.turn);
+      }
+      gl.uniform2f(u.frame,width,height);
+      gl.uniform2f(u.origin,pose[0],pose[1]);
+      gl.uniform1f(u.unit,pose[2]);
+      gl.uniform1f(u.scale,pose[3]);
+      gl.uniform1f(u.time,now);
+      gl.uniform1f(u.passage,passage);
+      if (!scene) gl.uniform1f(u.verse,focus);
+      gl.uniform3fv(u.cursor,pointer);
+      gl.uniform3f(u.tap,tap[0],tap[1],now-tap[2]);
+      gl.drawArrays(gl.POINTS,0,view.count);
+      if (ctx) {
+        if (view.canvas.width !== width) view.canvas.width = width;
+        if (view.canvas.height !== height) view.canvas.height = height;
+        ctx.drawImage(canvas,0,canvas.height-height,width,height,0,0,width,height);
+      }
+      if (!view.canvas.classList.contains('ready')) view.canvas.classList.add('ready');
+    };
+  }
+
+  const views = new Map();
+  const plate = document.createElement('canvas');
+  const compact = matchMedia('(max-aspect-ratio: 9/10), (max-width: 719px) and (orientation: portrait)');
+  const small = matchMedia('(max-width: 760px)');
+  const budget = 112000;
+  let drawSky, drawInk, frame = 0, verse = 0;
+  const enabled = () => root.dataset.motion === 'on';
+  const canTrack = 'ViewTimeline' in window && window.CSS?.px &&
+    CSS.supports('(animation-timeline: view()) and (animation-range: exit 0% exit 100%)');
+  const cover = hero.closest('.overture');
+  let travel = 0;
+  if (!canTrack) {
+    const track = document.createElement('div');
+    track.className = 'travel-track';
+    track.setAttribute('aria-hidden','true');
+    cover.prepend(track);
+    cover.classList.add('tracked');
+    new IntersectionObserver(entries => {
+      const edge = entries[entries.length-1];
+      travel = 1 - edge.intersectionRatio;
+      cover.classList.toggle('departed',travel > .21);
+      cover.classList.toggle('arrived',travel > .51);
+    }, {threshold:Array.from({length:161},(_,i) => i/160)}).observe(track);
+  }
+
+  function resize(view) {
+    const {canvas,scene} = view;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    const density = min(devicePixelRatio || 1, 2, (scene ? 1640 : 2200)/max(w,h));
+    const width = Math.round(w*density), height = Math.round(h*density);
+    view.width = width;
+    view.height = height;
+    const portrait = compact.matches;
+    const radius = portrait ? min(width*.389, height*.192) : min(width*.244,height*.314);
+    const unit = !scene ? radius : scene === 8 ? width*.37
+      : scene === 14 ? min(width/2.88,height/1.87)
+      : scene <= 3 || scene >= 9 ? min(width/2.72,height/2.46)
+      : scene === 6 ? width*.398 : scene === 5 && width < height*1.18
+        ? min(width/3.75,height/4.55) : min(width/5.1,height*.79);
+    const scale = !scene ? max(.86, (unit/242)**.73) : max(.84, min(1.7,density*.84));
+    view.home = portrait ? [.5, .661] : [.645, .463];
+    view.pose = [.5, .5, unit, scale];
+    if (!scene) view.count = small.matches ? 55000 : budget;
+    else if (scene === 6) view.count = 19000;
+    else if (scene === 8) view.count = 16000;
+    else if (scene === 14) view.count = 13500;
+    else if (scene <= 3 || scene >= 9) view.count = min(46000,max(8500,Math.round(unit*unit*1.56/(density*density))));
+    else view.count = small.matches ? 31000 : 68000;
+    view.radius = unit;
+    view.start = innerHeight / (innerHeight + view.subject.offsetHeight);
+    view.dirty = true;
+  }
+
+  function draw(view, dt) {
+    const {scene, target, pointer, pose, timeline, start, home} = view;
+    const animated = enabled();
+    if (animated) view.clock += dt;
+    else view.clock = scene === 3 ? .1 : 4;
+    const now = view.clock;
+    const progress = timeline?.currentTime?.value / 100;
+    let passage = scene ? .5 : animated ? travel : 0;
+    if (animated && Number.isFinite(progress)) {
+      passage = scene ? progress : clamp((progress - start) / max(.02,1 - 2*start));
+    }
+    if (!scene) {
+      const k = clamp((passage-.107)*2.18);
+      const shift = k*k*(3-2*k);
+      pose[0] = home[0] + (.5-home[0])*shift;
+      pose[1] = home[1] + (.5-home[1])*shift;
+      pose[2] = min(view.width*.5,view.height*.36)*shift + view.radius*(1-shift);
+    }
+    const ease = 1-exp(-7*dt);
+    if (view.pages) {
+      const page = view.pages[view.leaf];
+      const value = page?.timeline?.currentTime?.value;
+      const progress = Number.isFinite(value) ? value/100 : .5;
+      const pivot = page?.turn?.currentTime?.value;
+      const turn = Number.isFinite(pivot) ? clamp((pivot-16)/25) : page?.passed ? 1 : 0;
+      view.progress += (progress-view.progress)*ease;
+      view.turn += (turn-view.turn)*ease;
+      view.blend = min(1, view.blend + dt / 1.45);
+    } else view.progress = passage;
+    if (!animated) {
+      view.blend = 1;
+      view.turn = 0;
+      view.progress = .5;
+    }
+    for (let i=0; i<3; i++) pointer[i] += (target[i]-pointer[i])*ease;
+    if (!scene && drawSky === undefined) {
+      drawSky = renderer(view.canvas,false,budget) || null;
+      cover.classList.toggle('no-depth', !drawSky);
+      if (!drawSky) cover.classList.remove('tracked');
+    }
+    if (scene && drawInk === undefined) drawInk = renderer(plate,true,68000) || null;
+    const render = scene ? drawInk : drawSky;
+    if (scene === 14 && !render) view.canvas.classList.add('no-ink');
+    render?.(view,now,passage,animated ? verse : 0);
+    view.dirty = false;
+  }
+
+  // Render only visible plates. A request to pause or reduce motion draws
+  // one still frame, including after a resize, and cancels the loop.
+  function paint(stamp) {
+    frame = 0;
+    if (document.hidden) return;
+    const motion = enabled();
+    let running = false;
+    for (const view of views.values()) {
+      if (!view.visible || !view.width) continue;
+      if (motion || view.dirty) {
+        const interval = view.scene ? 31 : 15;
+        if (!view.dirty && stamp - view.last < interval) {
+          if (view.scene ? drawInk : drawSky) running = true;
+          continue;
+        }
+        draw(view, min(.075,(stamp-view.last)/1000));
+        view.last = stamp;
+      }
+      if (view.scene ? drawInk : drawSky) running = true;
+    }
+    if (motion && running) schedule();
+  }
+  function schedule() {
+    if (!frame && !document.hidden) frame = requestAnimationFrame(paint);
+  }
+  const visible = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const view = views.get(entry.target);
+      view.visible = entry.isIntersecting;
+      view.dirty = true;
+      if (!view.scene) hero.classList.toggle('in-view',view.visible);
+      if (!view.visible) {
+        view.target.fill(0); view.pointer.fill(0); view.tap[2] = -10; view.blend = 1;
+        if (!view.scene) verse = 0;
+      }
+    }
+    schedule();
+  });
+  function measure() {
+    for (const view of views.values()) resize(view);
+    schedule();
+  }
+  const trackPage = subject => canTrack && subject
+    ? new ViewTimeline({subject, inset:[CSS.px(0),CSS.px(0)]}) : null;
+  document.querySelectorAll('canvas[data-scene]').forEach(canvas => {
+    const scene = Number(canvas.dataset.scene);
+    const subject = canvas.closest('.zone, .breath, .overture, .chapter, .prelude, .cluster, .footer');
+    const region = scene ? subject : hero;
+    const view = {
+      scene, canvas, subject, timeline:trackPage(subject), ctx:scene ? canvas.getContext('2d',{alpha:false}) : null,
+      pointer:[0,0,0], target:[0,0,0], tap:[0,0,-10], clock:0, last:0,
+      from:0, leaf:0, blend:1, progress:.5, turn:0
+    };
+    if (subject.matches('.zone, .cluster')) {
+      view.pages = Array.from(subject.querySelectorAll('.fragment'), piece => {
+        const pivot = piece.querySelector('[data-turn]');
+        const page = {timeline:trackPage(piece),turn:trackPage(pivot)};
+        if (pivot && !page.turn) {
+          new IntersectionObserver(([entry]) => {
+            page.passed = entry.isIntersecting || entry.boundingClientRect.top < 0;
+          }, {rootMargin:'0px 0px -' + Math.round(innerHeight*.34) + 'px'}).observe(pivot);
+        }
+        return page;
+      });
+      canvas.addEventListener('readingchange', event => {
+        if (view.leaf === event.detail) return;
+        view.from = view.blend < .5 ? view.from : view.leaf;
+        view.leaf = event.detail;
+        view.blend = enabled() && view.visible && view.from !== view.leaf ? 0 : 1;
+        view.dirty = true;
+        schedule();
+      });
+    }
+    if (scene && !view.ctx) return;
+    views.set(canvas,view);
+    visible.observe(canvas);
+    function point(event) {
+      if (!enabled() || !view.width) return;
+      const target = view.target;
+      if (event.target.closest('a,button')) { target.fill(0); return; }
+      // Project movement over the prose into the drawing, so the eye and
+      // pointer can stay on the same line while the particles stir.
+      const column = event.target.closest('.fragment, .profile-summary');
+      const {left,top,width,height} = (column || canvas).getBoundingClientRect();
+      const [x,y,unit] = view.pose;
+      target[0] = ((event.clientX-left)/width-x)*view.width/unit;
+      target[1] = ((event.clientY-top)/height-y)*view.height/unit;
+      if (column) {
+        target[0] = (event.clientX-left)/width*1.94-.97;
+        target[1] = (event.clientY-top)/height*1.54-.77;
+      }
+      target[2] = column ? .78 : 1;
+      if (event.type === 'pointerdown') view.tap = [target[0],target[1],view.clock];
+    }
+    const release = () => view.target.fill(0);
+    if (scene === 14) {
+      // Respond to keyboard navigation as well as pointer movement through the links.
+      const resonate = event => {
+        if (!enabled() || !event.target.matches('a')) return;
+        const group = event.target.closest('.footer-group');
+        const groups = Array.from(subject.querySelectorAll('.footer-group'));
+        view.tap = [group ? (groups.indexOf(group)-1)*.81 : 0,0,view.clock];
+      };
+      region.addEventListener('focusin',resonate);
+      region.addEventListener('pointerover',resonate);
+    }
+    region.addEventListener('pointermove',point,{passive:true});
+    region.addEventListener('pointerdown',point,{passive:true});
+    region.addEventListener('pointerleave',release);
+    region.addEventListener('pointercancel',release);
+    region.addEventListener('pointerup',e => { if (e.pointerType === 'touch') release(); });
+  });
+  hero.querySelectorAll('.hero-lines a').forEach((link,index) => {
+    const emphasize = () => { verse = index+1; };
+    const restore = () => { verse = 0; };
+    link.addEventListener('pointerenter',emphasize);
+    link.addEventListener('focus',emphasize);
+    link.addEventListener('pointerleave',restore);
+    link.addEventListener('blur',restore);
+  });
+  for (const canvas of [plate,hero.querySelector('canvas')]) {
+    canvas.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      if (canvas === plate) {
+        drawInk = null;
+        for (const view of views.values()) if (view.scene) view.canvas.classList.remove('ready');
+      }
+      else {
+        drawSky = null;
+        canvas.classList.remove('ready');
+        cover.classList.add('no-depth');
+        cover.classList.remove('tracked');
+      }
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      if (canvas === plate) {
+        drawInk = undefined;
+        document.querySelector('.footer .ink-field')?.classList.remove('no-ink');
+      }
+      else {
+        drawSky = undefined;
+        cover.classList.remove('no-depth');
+        if (!canTrack) cover.classList.add('tracked');
+      }
+      measure();
+    });
+  }
+  document.addEventListener('visibilitychange', schedule);
+  window.addEventListener('resize',measure,{passive:true});
+  new MutationObserver(() => {
+    for (const view of views.values()) {
+      view.target.fill(0); view.pointer.fill(0); view.tap[2] = -10; view.blend = 1;
+    }
+    measure();
+  }).observe(root,{attributes:true,attributeFilter:['data-motion']});
+  measure();
+})();

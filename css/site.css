@@ -1,7 +1,7 @@
 /* A quiet page, with the rhythm of a book. */
 @font-face {
   font-family: 'Zen Old Mincho';
-  src: url('../fonts/zen-old-mincho-regular.woff2?v=1758139e65b2') format('woff2');
+  src: url('../fonts/zen-old-mincho-regular.woff2?v=56644ebbc505') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -27,7 +27,7 @@
   --muted: #5b5a57;
   --line: rgb(43 42 40 / 22%);
   --subtle: #474644;
-  --night: #202020;
+  --night: #101113;
   --edge: clamp(28px, 4.35vw, 100px);
   --page: min(79%, 1180px);
   --hairline: 1px solid var(--line);
@@ -60,18 +60,20 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   font: 13px var(--ff-gothic); transform: translateY(-160%);
 }
 .skip-link:focus { transform: none; }
-.marks { position: absolute; pointer-events: none; }
 .paper-grain {
   position: fixed; pointer-events: none; inset: 0; z-index: 100;
   background: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E") 0 0 / 180px;
   opacity: .067;
 }
 
-/* 表紙 — 見出しと操作は初めから読めるようにする */
+/* 表紙 — 星を読む */
+.overture { position: relative; background: var(--paper); }
+
 .hero {
   position: relative; isolation: isolate; overflow: hidden;
   height: 100vh; height: 100svh; min-height: 510px;
-  background: var(--paper); color: var(--ink);
+  --ink: #f3f1ed;
+  background: #090909; color: var(--ink);
 }
 .hero-meta {
   position: absolute; left: var(--edge); right: var(--edge);
@@ -113,43 +115,63 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 .language [aria-hidden] { opacity: .55; }
 .language a { display: grid; place-items: center; min-height: 44px; padding-right: 10px; margin-right: -10px; }
 .hero-copy {
-  position: absolute; left: 26.8%; top: 48.5%; transform: translate(-50%, -50%);
-  font-size: clamp(30px, min(3.78vw, 6.38svh), 86px);
+  position: absolute; left: 21.4%; top: 47.5%; transform: translate(-50%, -50%);
+  font-size: clamp(30px, min(3.55vw, 6.04svh), 86px);
 }
 .hero-edition, .motion-label, #scroll-indicator span {
   font: 400 clamp(10px, .77vw, 14px)/1.4 var(--latin);
   letter-spacing: .21em;
 }
-.hero-edition {
+.edition-frame {
   position: absolute; inset: auto auto -4.1em 50%; transform: translateX(-50%);
+  font-size: clamp(9px, .72vw, 12px);
+}
+.hero-edition {
   white-space: nowrap; font-size: clamp(9px, .72vw, 12px);
-  line-height: 1.4; letter-spacing: .25em; color: #4f4e4a;
+  line-height: 1.4; letter-spacing: .25em; color: #c7c4bf;
 }
 .hero-lines {
   position: relative; writing-mode: vertical-rl;
   line-height: 1.83; font-weight: 400; letter-spacing: .14em;
-  white-space: nowrap; color: #1a1a19;
+  white-space: nowrap; color: var(--ink);
 }
-.hero-lines p { position: relative; --line-delay: .34s; }
-.hero-lines p:nth-child(2) { --line-delay: .94s; }
-.hero-lines p:nth-child(3) { --line-delay: 1.58s; }
+.hero-lines p { position: relative; --line-delay: .58s; }
+.hero-lines p:nth-child(2) { --line-delay: 1.18s; }
+.hero-lines p:nth-child(3) { --line-delay: 1.83s; }
 .hero-lines p span { display: inline-block; }
+.hero-lines a {
+  display: block; transition: opacity .6s, transform .8s var(--ease);
+  min-width: 42px; text-shadow: 0 2px 16px #090909;
+}
+.hero-lines a::after {
+  content: ''; position: absolute; right: .08em; top: .06em; height: 85%; width: 1px;
+  background: linear-gradient(currentColor, transparent);
+  transform: scaleY(0); transform-origin: bottom; transition: transform .8s var(--ease);
+}
+.hero-lines a:focus-visible span { animation: none !important; }
+.hero-lines a:focus-visible::after { transform: scaleY(1); }
+@media (hover: hover) {
+  .hero-lines:has(a:hover) a:not(:hover) { opacity: .72; }
+  .hero-lines a:hover { transform: translateY(-.14em); }
+  .hero-lines a:hover::after { transform: scaleY(1); transform-origin: top; }
+}
 .hanko { filter: saturate(.74) brightness(.78); mix-blend-mode: multiply; }
 .hero-lines .hanko {
-  position: absolute; top: 6.37em; left: 47%; width: .53em;
+  position: absolute; top: 6.37em; left: 47%; width: .56em;
+  mix-blend-mode: normal; filter: saturate(.68) brightness(1.28);
   transform: translateX(-50%) rotate(-7deg);
 }
 [data-motion="on"]:not(.past-intro) .hero-lines span {
-  animation: ink 1.34s cubic-bezier(.21,.47,.22,1) var(--line-delay) backwards;
+  animation: ink 1.53s cubic-bezier(.21,.47,.22,1) var(--line-delay) backwards;
 }
 [data-motion="on"]:not(.past-intro) .hero-lines span + span {
   animation-delay: calc(var(--line-delay) + .22s);
 }
-[data-motion="on"]:not(.past-intro) .hero-lines .hanko { animation: stamp .8s var(--ease) 2.64s backwards; }
-[data-motion="on"]:not(.past-intro) .hero-edition { animation: darken 1.1s ease 2.45s backwards; }
+[data-motion="on"]:not(.past-intro) .hero-lines .hanko { animation: stamp .8s var(--ease) 2.97s backwards; }
+[data-motion="on"]:not(.past-intro) .hero-edition { animation: darken 1.1s ease 2.7s backwards; }
 @keyframes darken { from { opacity: 0; } }
 @keyframes ink {
-  from { opacity: 0; transform: translateY(-.29em); }
+  from { opacity: 0; transform: translateY(-.52em) scaleY(1.1); }
   42% { opacity: .55; }
 }
 @keyframes stamp {
@@ -171,39 +193,33 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 .motion circle { opacity: .8; transition: opacity .4s, transform .5s var(--ease); transform-origin: center; }
 .motion[aria-pressed="true"] .play, .motion[aria-pressed="false"] .pause { display: none; }
 
-/* 円相 — 紙の白を透かし、一筆の速度に合わせて墨を置く。 */
-.scene {
-  position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  mix-blend-mode: multiply;
+/* A single edge-to-edge projection. The print is only a WebGL fallback. */
+.scene, .sky, .stardust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.scene { z-index: -1; }
+.sky {
+  background: radial-gradient(ellipse 49% 12% at 64% 81%, #22242a 0, transparent 100%),
+    radial-gradient(ellipse 62% 90% at 67% 45%, #111319, #060709 68%, #050608);
 }
-.ink-art {
-  position: absolute; left: 67.8%; top: 50.8%;
-  width: min(50vw, 79svh); aspect-ratio: 1;
-  transform: translate(-50%, -50%);
+.horizon {
+  position: absolute; left: 64.5%; top: 46.3%; transform: translate(-50%, -46%);
+  width: min(125.6svh, 97.6vw); height: auto; max-width: none; mix-blend-mode: screen;
+  mask-image: radial-gradient(ellipse, black 46%, transparent 73%);
 }
-.ink-art img {
-  width: 100%; height: 100%; object-fit: contain;
-  filter: grayscale(1) contrast(1.075);
-  transform: translate3d(var(--ink-x, 0px), var(--ink-y, 0px), 0);
-  transition: transform 1.3s var(--ease);
-}
-.ink-dust { position: absolute; inset: 0; width: 100%; height: 100%; }
-@property --stroke-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 385deg;
-}
-@keyframes press {
-  from { --stroke-angle: 13deg; }
-  to { --stroke-angle: 384deg; }
-}
-[data-motion="on"]:not(.past-intro) .ink-art img {
-  /* Start in the break above the ox's tail. */
-  mask-image: conic-gradient(from 33deg, black 0deg, black calc(var(--stroke-angle) - 16deg),
-    rgb(0 0 0 / 11%) calc(var(--stroke-angle) + 8deg));
-  animation: press 2.42s cubic-bezier(.29,.06,.38,.98) backwards;
-}
+.stardust { mix-blend-mode: screen; }
+.sky:has(.ready) .horizon { opacity: 0; animation: none; }
+.js-ready .horizon { animation: darken .46s ease .33s backwards; }
 .hero:not(.in-view) #scroll-indicator path { animation-play-state: paused; }
+.scene::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(#07080998, transparent 19%, transparent 83%, #060709a8);
+}
+@media (max-aspect-ratio: 9/10), (max-width: 719px) and (orientation: portrait) {
+  .sky {
+    background: radial-gradient(ellipse 85% 9% at 50% 87%, #23252b, transparent),
+      radial-gradient(ellipse 80% 42% at 50% 66%, #14161b, #060709 90%);
+  }
+  .horizon { left: 50%; top: 66%; width: min(155.6vw,76.8svh); }
+}
 
 /* 読む位置 */
 .progress-line {
@@ -211,35 +227,57 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   background: #b7b7b7; mix-blend-mode: difference; transform: scaleY(0); transform-origin: top;
   pointer-events: none; z-index: 90; opacity: .7;
 }
-/* On the first turn of the page the circle lingers as the inscription recedes. */
+/* The cover holds for the first part of the journey. No intercepted wheel or touch. */
 @supports (animation-timeline: view()) and (animation-range: exit 0% exit 100%) {
   @keyframes read-through { to { transform: scaleY(1); } }
-  @keyframes release-ink {
-    from { transform: translate(-50%, -50%); }
-    to { transform: translate(-50%, -31%) rotate(-8deg) scale(1.13); opacity: .08; }
+  @keyframes verse-fall {
+    0% { opacity: 1; }
+    100% { translate: 0 -1.15em; scale: 1.09; opacity: 0; visibility: hidden; }
   }
-  @keyframes release-verse {
-    to { transform: translate(-50%, -64%); opacity: 0; }
-  }
+  @keyframes dissolve { from { opacity: 1; } 48% { opacity: .87; } to { opacity: 0; } }
+  @keyframes paper-light { from { transform: translateY(100%); } to { transform: none; } }
   [data-motion="on"] .progress-line {
     animation: read-through linear both;
     animation-timeline: scroll(root);
   }
-  [data-motion="on"] .hero { view-timeline-name: --cover; }
-  [data-motion="on"] .ink-art {
-    animation: release-ink linear both;
-    animation-timeline: --cover;
-    animation-range: exit 0% exit 94%;
+  [data-motion="on"] .overture {
+    height: 242svh; min-height: 1190px;
+    view-timeline-name: --cover; view-timeline-inset: 0;
   }
-  [data-motion="on"] .hero-copy {
-    animation: release-verse linear both;
+  [data-motion="on"] .hero {
+    position: sticky; top: 0;
+    animation: dissolve linear both;
     animation-timeline: --cover;
-    animation-range: exit 4% exit 54%;
+    animation-range: contain 88% exit 87%;
   }
+  [data-motion="on"] .hero::after {
+    content: ''; pointer-events: none; position: absolute; inset: 0;
+    background: linear-gradient(transparent, rgb(248 247 244 / 15%) 22%, var(--paper) 76%);
+    animation: paper-light linear both;
+    animation-timeline: --cover;
+    animation-range: contain 81% exit 47%;
+  }
+  [data-motion="on"] .hero-copy:not(:has(:focus-visible)) :is(.hero-lines p, .edition-frame) {
+    animation: verse-fall linear both;
+    animation-timeline: --cover;
+    animation-range: contain var(--retreat, 23%) contain var(--vanish, 47%);
+  }
+  @keyframes recede { to { opacity: 0; visibility: hidden; } }
+  [data-motion="on"] .hero:not(:has(:focus-visible)) :is(.motion, #scroll-indicator, .hero-meta) {
+    animation: recede linear both;
+    animation-timeline: --cover;
+    animation-range: contain 34% contain 57%;
+  }
+  .edition-frame { --retreat: 0%; --vanish: 18%; }
+  .hero-lines p:first-child { --retreat: 3%; --vanish: 27%; }
+  .hero-lines p:nth-child(2) { --retreat: 13%; --vanish: 37%; }
+  [data-motion="on"] .hero:has(:focus-visible) { opacity: 1 !important; }
+  [data-motion="on"] .hero:has(:focus-visible)::after { opacity: 0; animation: none; }
+
   /* Let the ink and type pass each other while the plate travels up the page. */
   @keyframes drift {
-    from { translate: 0 -8%; }
-    to { translate: 0 9%; }
+    from { translate: 0 -3%; }
+    to { translate: 0 3%; }
   }
   [data-motion="on"] .zone { view-timeline-name: --page-turn; }
   [data-motion="on"] .zone-head .vignette {
@@ -247,6 +285,30 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
     animation-timeline: --page-turn;
     animation-range: cover 8% cover 85%;
   }
+}
+/* On engines without view timelines, a viewport-height track supplies
+   a reversible, one-screen camera move without taking over scrolling. */
+.travel-track { position: absolute; width: 1px; top: 0; left: 0; height: 100vh; pointer-events: none; }
+[data-motion="on"] .overture.tracked { height: 200vh; min-height: 0; }
+[data-motion="on"] .tracked .hero {
+  position: sticky; top: 0; animation: none; height: 100vh;
+}
+[data-motion="on"] .tracked .hero::after { display: none; }
+[data-motion="on"] .tracked .hero-copy,
+[data-motion="on"] .tracked .hero-meta,
+[data-motion="on"] .tracked .motion,
+[data-motion="on"] .tracked #scroll-indicator {
+  transition: opacity .55s var(--ease), visibility .55s;
+}
+[data-motion="on"] .tracked.departed .hero-copy:not(:focus-within),
+[data-motion="on"] .tracked.arrived .hero:not(:focus-within) :is(.hero-meta,.motion,#scroll-indicator) {
+  opacity: 0; visibility: hidden;
+}
+[data-motion="on"] .overture.no-depth { height: auto; min-height: 0; }
+[data-motion="on"] .no-depth .hero { position: relative; animation: none; }
+[data-motion="on"] .no-depth .hero::after { display: none; }
+[data-motion="on"] .no-depth .hero :is(.hero-lines p, .edition-frame, .hero-meta, .motion, #scroll-indicator) {
+  animation: none !important;
 }
 .chapter-nav {
   position: fixed; top: 50%; left: clamp(14px, 3.15vw, 76px); z-index: 50;
@@ -276,7 +338,8 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 }
 .chapter-nav a:focus-visible .nav-title { opacity: 1; transform: none; }
 @media (min-width: 901px) and (min-height: 501px) {
-  .chapter-nav .on-night { color: #c6c5c1; }
+  .chapter-nav { color: #373634; text-shadow: 0 0 3px var(--paper), 0 0 9px var(--paper); }
+  .chapter-nav .on-night { color: #c6c5c1; text-shadow: none; }
   .chapter-nav a.on-night[aria-current] { color: #fff; }
 }
 
@@ -345,7 +408,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 .skill-sep { color: var(--line); }
 
 /* 物語 — 読んでいる章の絵と題をページの脇に残す */
-.main { outline: none; }
+.main { outline: none; overflow-x: clip; }
 .zone { position: relative; align-items: start; }
 .zone-head {
   display: flex; position: sticky; top: max(98px, 50svh - min(15vw, 230px));
@@ -365,8 +428,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 }
 .vignette {
   width: 81%; aspect-ratio: 5/4; position: relative; align-self: center;
-  transform: translate3d(var(--look-x, 0px), var(--look-y, 0px), 0);
-  transition: transform 1.1s var(--ease);
+  isolation: isolate;
 }
 .vignette img {
   width: 100%; height: 100%; object-fit: contain; filter: grayscale(1) contrast(1.045);
@@ -426,7 +488,8 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   transition: grid-template-rows .52s var(--ease), visibility .52s;
 }
 .js-ready .fragment-detail.is-open { grid-template-rows: 1fr; visibility: visible; }
-.fragment-detail > div { overflow: hidden; min-height: 0; }
+/* clip preserves the page as the ancestor scrollport for paragraph timelines. */
+.fragment-detail > div { overflow: hidden; overflow: clip; min-height: 0; }
 .frag-inner { padding: 24px 0 36px; }
 .js-ready .frag-inner {
   opacity: 0; transform: translateY(8px); transition: opacity .4s, transform .5s var(--ease);
@@ -462,9 +525,56 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   font-size: clamp(18px, 1.74vw, 28px); letter-spacing: .14em; line-height: 2.25; text-wrap: balance;
 }
 .breath p + p { margin-top: 5px; }
-.breath-circle { width: clamp(200px, 20vw, 300px); position: absolute; color: var(--ink); opacity: .064; }
-#zone-3 + .breath { margin-block: 54px; }
+/* On paper the same points deposit ink instead of light. */
+.ink-field {
+  pointer-events: none; position: absolute; display: block;
+  inset: 0; width: 100%; height: 100%; opacity: 0;
+  filter: invert(1) grayscale(1); mix-blend-mode: multiply;
+}
+.ink-field.ready { opacity: 1; }
+.vignette:has(.ready) img { visibility: hidden; }
+.crossing, .clearing { background: var(--paper); isolation: isolate; overflow: clip; min-height: max(560px, 100svh); }
+.breath .ink-field { z-index: -1; }
+.crossing p, .clearing p { font-size: clamp(21px,2.05vw,36px); }
+.clearing p { align-items: flex-start; display: flex; flex-direction: row-reverse; gap: 1.05em; }
+.clearing p span { writing-mode: vertical-rl; line-height: 1.15; letter-spacing: .19em; }
+.clearing p span:nth-child(2) { margin-top: 1.78em; }
+.clearing p span:nth-child(3) { margin-top: 3.7em; }
+.homecoming .ink-field {
+  inset: auto; width: min(91vw, 73svh, 760px); height: auto; aspect-ratio: 1;
+}
+.homecoming .ink-field.ready + .breath-circle { opacity: .19; }
 
+.breath p { position: relative; }
+.homecoming { min-height: clamp(530px, 96svh, 1070px); overflow: clip; }
+.breath-circle {
+  width: min(76vw, 62svh, 640px); position: absolute; mix-blend-mode: multiply;
+  filter: grayscale(1) contrast(1.07);
+}
+.homecoming p {
+  writing-mode: vertical-rl; font-size: clamp(19px, min(6.4vw, 4.2svh), 46px);
+  letter-spacing: .23em; white-space: nowrap; line-height: 1; margin-top: -.75em;
+}
+@supports (animation-timeline: view()) and (animation-range: exit 0% exit 100%) {
+  @keyframes settle {
+    from { scale: 1.4; rotate: -8deg; }
+    62% { scale: 1; rotate: 0deg; }
+    to { scale: .86; rotate: 5deg; }
+  }
+  [data-motion="on"] .breath { view-timeline-name: --pause; }
+  [data-motion="on"] .homecoming .breath-circle {
+    animation: settle linear both;
+    animation-timeline: --pause;
+    animation-range: cover 4% cover 96%;
+  }
+}
+@media (max-width: 760px) {
+  .breath.crossing .ink-field { width: 146%; left: -23%; }
+  .crossing p { text-shadow: 0 0 3px var(--paper), 0 0 11px var(--paper); }
+  .breath.clearing p { text-shadow: 0 0 10px var(--paper), 0 0 7px var(--paper); }
+
+  .homecoming { min-height: clamp(460px, 79svh, 760px); }
+}
 /* 営み */
 .practices {
   --line: rgb(236 235 233 / 24%);
@@ -472,20 +582,35 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   --muted: #cbc9c6;
   --ink: #f5f4f1;
   background: var(--night); color: var(--ink);
-  padding-block: clamp(96px, 9vw, 160px) clamp(100px, 12vw, 180px);
+  padding-bottom: clamp(100px, 12vw, 180px);
   scroll-margin-top: calc(-1 * clamp(72px, 11svh, 136px));
 }
 .chapter {
-  position: relative; display: flex; align-items: center; gap: 24px;
-  margin-bottom: clamp(70px, 7vw, 120px);
+  width: 100%; position: relative; display: flex; flex-direction: column; gap: 24px;
+  align-items: center; justify-content: center; isolation: isolate;
+  min-height: clamp(510px, 87svh, 1050px);
 }
-.chapter-sub { font-size: 14px; letter-spacing: .18em; color: var(--muted); }
+.chapter-sub, .chapter-title { text-shadow: 0 0 13px var(--night), 0 0 6px var(--night); }
+.chapter-sub { font-size: 14px; letter-spacing: .32em; color: var(--muted); }
 .chapter-title {
-  order: -1; font-size: clamp(46px, 5vw, 78px); font-weight: 400; line-height: 1.4; letter-spacing: .14em;
+  order: -1; font-size: clamp(50px, 6.4vw, 106px); font-weight: 400; line-height: 1.4;
+  letter-spacing: .26em; text-indent: .26em;
 }
-.currents {
-  position: absolute; right: 0; width: 55%; color: #c8c7c4;
-  stroke-width: .8; opacity: .38; mask-image: linear-gradient(90deg, transparent, black 26%, black 96%, transparent);
+.chapter .tide {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  z-index: -1; mix-blend-mode: screen; opacity: 0; transition: opacity 1.25s ease-in;
+}
+.chapter .tide.ready { opacity: .91; }
+@supports (animation-timeline: view()) and (animation-range: exit 0% exit 100%) {
+  @keyframes into-night { from { transform: translateY(0); } to { transform: translateY(-100%); } }
+  [data-motion="on"] .chapter { overflow: clip; view-timeline-name: --nightfall; view-timeline-inset: 0; }
+  [data-motion="on"] .chapter::before {
+    content: ''; position: absolute; inset: 0 0 -24%; z-index: 1;
+    background: linear-gradient(var(--paper) 46%, transparent);
+    pointer-events: none; animation: into-night linear both;
+    animation-timeline: --nightfall;
+    animation-range: entry 3% exit 8%;
+  }
 }
 .cluster {
   display: grid; grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
@@ -566,7 +691,6 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 }
 @keyframes develop { from { opacity: .07; transform: scale(1.12) translateY(2%); } }
 @keyframes draw-rule { from { transform: scaleY(0); } }
-@keyframes ripple { from { stroke-dashoffset: 1; opacity: 0; } }
 @keyframes mark { from { stroke-dashoffset: 100; } }
 @media screen {
   [data-motion="on"] .is-waiting:not(:focus-within) { opacity: 0; }
@@ -589,22 +713,15 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   [data-motion="on"] .zone-head.is-visible .zone-sub span::after {
     transform-origin: top; animation: draw-rule .94s var(--ease) .42s backwards;
   }
-  [data-motion="on"] .stories .fragment.is-visible { animation-delay: calc(var(--lag) + .08s); }
 }
 
-/* Dry sweep, spreading wash, then a drop reaching the surface. */
-@keyframes sweep { from { transform: translate(-6%, 5%) rotate(3deg); opacity: .35; } }
-@keyframes uncover {
-  from { transform: rotate(51deg) translateY(2%); opacity: 1; }
-  to { transform: rotate(51deg) translateY(-100%); opacity: 1; }
+/* Ink gathers from the paper as each plate comes into view. */
+@keyframes gather {
+  from { opacity: 0; transform: scale(1.19) rotate(7deg); }
+  to { opacity: 1; transform: none; }
 }
-@keyframes wash {
-  from { opacity: .04; transform: translateX(9%) scale(.71, .89); }
-  48% { opacity: .72; }
-}
-@keyframes still-water {
-  from { opacity: 0; transform: scaleX(.68); }
-}
+[data-motion="on"] .zone-head.is-visible .vignette { animation: gather 2.1s var(--ease) backwards; }
+
 @keyframes falling-ink {
   0% { opacity: 0; transform: translateY(-4em) scale(.5); }
   23% { opacity: .94; }
@@ -616,60 +733,15 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   13% { opacity: .57; }
   100% { transform: scale(1); opacity: 0; }
 }
-[data-motion="on"] #zone-1 .zone-head.is-visible .vignette { overflow: clip; }
-[data-motion="on"] #zone-1 .zone-head.is-visible img {
-  transform-origin: left bottom; animation: sweep 1.65s cubic-bezier(.13,.62,.26,1) backwards;
-}
-/* Move the feathered paper edge once, along the actual brush stroke. */
-[data-motion="on"] #zone-1 .zone-head.is-visible .vignette::after {
-  content: ''; position: absolute; inset: -55% -25%; pointer-events: none;
-  background: linear-gradient(white 86%, transparent); opacity: 0;
-  animation: uncover 1.84s cubic-bezier(.33,.08,.12,1) backwards;
-}
-[data-motion="on"] #zone-2 .zone-head.is-visible img {
-  transform-origin: right; animation: wash 2.32s cubic-bezier(.17,.53,.22,1) backwards;
-}
-[data-motion="on"] #zone-3 .zone-head.is-visible img {
-  transform-origin: 50% 69%; animation: still-water 1.85s var(--ease) backwards;
-}
-/* Isolate the painted dot at 38.8% and let it fall to the wash at 69%.
-   Afterwards the original print is visible again, even with motion disabled. */
-@keyframes next-drop {
-  0%, 63% { opacity: 1; }
-  100% { opacity: 0; }
-}
-@keyframes touch-water {
-  0% { opacity: 0; transform: translateY(-27%); }
-  26%, 42% { opacity: 1; transform: translateY(0); }
-  93% { opacity: 1; transform: translateY(368%) scale(.89,1.24); }
-  100% { opacity: 0; transform: translateY(378%) scale(1.45,.28); }
-}
-[data-motion="on"] .is-visible .ink-drop {
-  position: absolute; left: 46.8%; top: 34.8%; width: 6.4%; height: 8%;
-  background: white; opacity: 0; pointer-events: none;
-  animation: next-drop 3.15s ease-out backwards;
-}
-[data-motion="on"] .is-visible .ink-drop::before {
-  content: ''; position: absolute; inset: 0; opacity: 0;
-  background: url('../images/ku/chapter-3.webp?v=3780740e372b') 50% 37.83% / 1562.5% 1250% no-repeat;
-  mask-image: radial-gradient(ellipse 31% 38%, black 72%, transparent 100%);
-  filter: grayscale(1) contrast(1.045);
-  animation: touch-water 1.44s cubic-bezier(.44,.02,.7,.5) backwards;
-}
-[data-motion="on"] :where(#zone-3 .is-visible .vignette, .breath.is-visible .breath-mark)::before,
-[data-motion="on"] #zone-3 .is-visible .vignette::after {
-  content: ''; position: absolute; z-index: 1; width: 74%; height: 11%; top: 63.5%; left: 13%;
-  border: 1px solid currentColor; border-radius: 50%; pointer-events: none;
-  animation: water-ring 2s cubic-bezier(.16,.55,.26,1) 1.36s both;
-}
-[data-motion="on"] #zone-3 .is-visible .vignette::after { animation-delay: 1.66s; }
 
 /* The last trace of each chapter comes to rest before the next line. */
-[data-motion="on"] .breath.is-visible .breath-mark { animation: darken 1s ease backwards; }
-[data-motion="on"] .breath.is-visible .breath-mark::after {
+[data-motion="on"] .crossing.is-visible .breath-mark { animation: darken 1s ease backwards; }
+[data-motion="on"] .crossing.is-visible .breath-mark::after {
   animation: falling-ink 1.04s ease-in both;
 }
-[data-motion="on"] .breath.is-visible .breath-mark::before {
+[data-motion="on"] .crossing.is-visible .breath-mark::before {
+  content: ''; position: absolute; border: 1px solid currentColor; border-radius: 50%;
+  animation: water-ring 2s ease-out both;
   width: 148px; height: 21px; left: -74px; top: calc(100% - 10px);
   animation-delay: .7s;
 }
@@ -677,17 +749,15 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   animation: arrive 1.58s cubic-bezier(.26,.45,.23,1) .6s backwards;
 }
 [data-motion="on"] .breath.is-visible p + p { animation-delay: 1.02s; }
-@keyframes return-circle {
-  from { opacity: 0; transform: rotate(-42deg) scale(.55); }
-  38% { opacity: .2; }
+[data-motion="on"] .clearing.is-visible p span {
+  animation: arrive 1.82s var(--ease) .23s backwards;
 }
-[data-motion="on"] .breath.is-visible .breath-circle { animation: return-circle 2.75s var(--ease) backwards; }
+[data-motion="on"] .clearing.is-visible p span:nth-child(2) { animation-delay: .64s; }
+[data-motion="on"] .clearing.is-visible p span:last-child { animation-delay: 1.04s; }
+[data-motion="on"] .homecoming.is-visible {
+  animation: darken 2.55s var(--ease) backwards;
+}
 [data-motion="on"] .chapter.is-visible .chapter-sub { animation-delay: .29s; }
-[data-motion="on"] .chapter.is-visible .currents use {
-  stroke-dasharray: 1; animation: ripple 2.6s var(--ease) backwards;
-}
-[data-motion="on"] .currents use:nth-of-type(2n) { animation-delay: .24s; }
-[data-motion="on"] .currents use:nth-of-type(3n) { animation-delay: .48s; }
 [data-motion="on"] .cluster-head.is-visible .cluster-mark {
   stroke-dasharray: 100; animation: mark 1.7s var(--ease) backwards;
 }
@@ -717,7 +787,6 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   .hero-index a { font-size: 12px; letter-spacing: .08em; }
   .language { margin-left: 30px; font-size: 12px; }
   .overview-body, .frag-body { font-size: 14px; }
-  .zone-head { gap: 6%; }
   .cluster-head { gap: 10px 15px; }
   .cluster-en { font-size: 10px; letter-spacing: .12em; }
   .career-list li { grid-template-columns: 1fr; gap: 4px; }
@@ -744,10 +813,14 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 @media (max-aspect-ratio: 9/10), (max-width: 719px) and (orientation: portrait) {
   .hero { min-height: 560px; }
   .hero-meta { top: clamp(16px, 2.9svh, 36px); }
-  .hero-copy { top: 27%; left: 50%; font-size: clamp(21px, min(8.25vw, 3.65svh), 54px); }
   .hero-lines { line-height: 1.98; }
-  .hero-edition { bottom: -2.7em; font-size: clamp(8px, 1.96vw, 11px); }
-  .ink-art { left: 50%; top: 67.6%; width: min(91vw, max(236px, 44svh)); }
+  .hero-lines p:nth-child(3) { --retreat: 19%; --vanish: 35%; }
+  .edition-frame { bottom: -3.28em; }
+  .edition-frame, .hero-edition { font-size: clamp(9px, 2.15vw, 11px); }
+
+  .hero-copy { left: 50%; top: 24.6%; font-size: clamp(20px, min(8.25vw, 3.55svh), 54px); }
+  .hero-lines a { min-width: 0; }
+  .hero-lines .hanko { width: .63em; }
   .motion, #scroll-indicator { bottom: clamp(12px, 2.25svh, 32px); }
   #scroll-indicator svg { height: 36px; width: 15px; }
   .motion svg { width: 32px; height: 32px; }
@@ -766,7 +839,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   .menu-toggle[aria-expanded="true"] + .hero-index {
     position: absolute; right: 0; top: calc(100% + 12px);
     display: flex; flex-direction: column; align-items: stretch; gap: 7px;
-    background: var(--paper); padding: 20px 34px;
+    background: #121212; padding: 20px 34px;
     color: var(--ink); box-shadow: 0 12px 35px rgb(24 23 22 / 12%);
   }
   .hero-index a { font-size: 15px; min-height: 48px; }
@@ -785,21 +858,17 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   .profile-heading, .footer-kicker { margin-bottom: 24px; }
   .overview-title { font-size: clamp(16px, 5.1vw, 25px); letter-spacing: .035em; }
   .overview-body, .frag-body { font-size: 14px; letter-spacing: .025em; }
-  .zone-head { position: relative; top: auto; gap: 8%; width: 100%; justify-content: space-between; }
-  .zone-sub { font-size: clamp(24px, 6.7vw, 37px); }
-  .zone-sub span { font-size: .44em; }
-  .vignette { width: 80%; }
   .stories { width: 100%; }
   .fragment-toggle { gap: 14px; padding-block: 24px; }
   .frag-text { font-size: clamp(17px, 4.65vw, 19px); letter-spacing: .04em; }
-  .stories .fragment-toggle::before { font-size: 12px; }
   .toggle-icon { width: 19px; }
   .frag-inner { padding: 24px 0 28px; }
-  .breath { min-height: clamp(310px, 45svh, 420px); padding-block: 66px; }
-  .breath p { font-size: 17px; letter-spacing: .09em; }
-  .chapter { gap: 14px; }
+  .breath:not(.homecoming) { min-height: max(490px,82svh); padding-block: 68px; }
+  .breath:not(.homecoming) p { font-size: clamp(15px, 4.32vw, 19px); letter-spacing: .09em; }
+
   .chapter-sub { font-size: 12px; }
-  .currents { width: 39%; }
+  .chapter { gap: 14px; min-height: max(480px, 82svh); }
+  .chapter-title { font-size: clamp(42px,12vw,60px); }
   .cluster, .appendix { display: block; }
   .cluster-head {
     display: flex; align-items: center; gap: 16px; padding: 34px 0 10px;
@@ -823,33 +892,329 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 }
 @media (max-height: 620px) and (orientation: portrait) {
   .hero-meta { top: 10px; }
-  .hero-edition { bottom: -2.3em; }
-  .ink-art { width: min(86vw, 41svh); }
+  .edition-frame { bottom: -2.65em; }
+
   .motion, #scroll-indicator { bottom: 4px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .hero { min-height: 320px; }
   .hero-meta { top: 5px; }
+  .hero-copy { left: 19.8%; }
+  [data-motion="on"] .overture { min-height: 460px; }
   .hero-copy { font-size: min(4.6vw, 6.4svh); }
-  .hero-edition { bottom: -2.45em; font-size: 8px; }
-  .ink-art { width: min(48vw, 75svh); }
+  .edition-frame, .hero-edition { bottom: -2.45em; font-size: 8px; }
+
   .motion, #scroll-indicator { bottom: 8px; }
   #scroll-indicator svg { height: 32px; width: 14px; }
 }
+/* 紙の上を旅する — one drawing and a continuously readable column */
+@media screen {
+  .prelude { margin-bottom: clamp(94px, 16svh, 220px); }
+  .byline { text-align: center; }
+  .name-social { justify-content: center; }
+  .portrait {
+    mix-blend-mode: multiply; position: relative; margin-inline: auto; overflow: visible;
+    width: min(80%, 34svh, 320px); isolation: isolate;
+  }
+  .portrait img { position: relative; border-radius: 50%; }
+  .portrait .ink-field { inset: -30%; width: 160%; height: 160%; z-index: -1; }
+  .name-block { position: relative; margin-top: 46px; }
+  .overview-body { line-height: 2.25; color: var(--subtle); }
+  .profile-overview { border: 0; }
+  .zone {
+    --page: min(82%, 1350px);
+    grid-template-columns: minmax(0, 47fr) minmax(0, 53fr); column-gap: 5%;
+  }
+  #zone-2 { grid-template-columns: minmax(0, 53fr) minmax(0, 47fr); }
+  .zone-head {
+    display: grid; grid-template-columns: auto minmax(0,1fr); gap: 0;
+    align-items: center; top: 0; height: 100svh;
+  }
+  .zone-sub { grid-column: 1; grid-row: 1; position: relative; z-index: 1; }
+  .zone { scroll-margin-top: calc(-1 * clamp(72px, 11svh, 136px)); }
+  #zone-2 .zone-head { grid-template-columns: minmax(0,1fr) auto; }
+  #zone-2 .zone-sub { grid-column: 2; }
+  .vignette {
+    grid-column: 2; grid-row: 1; justify-self: center;
+    width: 98%; height: min(50vw,76svh,720px); aspect-ratio: auto; mix-blend-mode: multiply;
+  }
+  #zone-2 .vignette { grid-column: 1; }
+  .folio {
+    position: absolute; inset: auto 0 clamp(28px,9svh,120px);
+    display: flex; justify-content: center; align-items: center;
+  }
+  .folio a {
+    position: relative; display: grid; place-items: center; height: 44px; width: 47px;
+    font: italic 14px/1 var(--latin); letter-spacing: .06em;
+    color: var(--muted); transition: transform .6s var(--ease);
+  }
+  .folio a::after {
+    content: ''; position: absolute; bottom: 5px; width: 22px; height: 1px;
+    background: currentColor; transform: scaleX(.14); transition: transform .65s var(--ease);
+  }
+  .folio a[aria-current], .folio a:hover { color: var(--ink); transform: translateY(-4px); }
+  .folio a:is([aria-current],:hover)::after { transform: scaleX(1); }
+  .stories, #zone-3 .stories { margin: 0; border: 0; }
+  .stories .fragment {
+    display: flex; flex-direction: column; justify-content: center;
+    min-height: min(88svh, 1050px); padding-block: clamp(74px,14svh,210px);
+    border: 0;
+  }
+  .stories .fragment:has([aria-expanded="false"]) { min-height: 0; padding-block: 6svh; }
+  :is(.stories,.cluster) :is(h3,h4) { font-weight: 400; }
+  .stories .fragment-toggle {
+    padding: 0; display: grid; grid-template-columns: 1fr auto;
+    gap: clamp(14px, 2svh, 28px) 12px; scroll-margin-top: 12svh;
+  }
+  .stories .fragment-toggle::before {
+    font-size: 17px; letter-spacing: .09em;
+    background: linear-gradient(var(--line),var(--line)) left 37px center / 72px 1px no-repeat;
+  }
+  :is(.cluster,.stories) .fragment-toggle::after { display: none; }
+  :is(.cluster,.stories) .toggle-icon { color: var(--muted); }
+  .stories .frag-text {
+    font-size: clamp(24px, 2.38vw, 39px); letter-spacing: .05em; line-height: 1.68;
+  }
+  .stories .frag-inner { padding: clamp(32px, 4.6svh, 64px) 0 0; }
+  .stories .frag-body p, .cluster .frag-body p, .overview-body { position: relative; }
+  .stories .frag-text, .cluster .frag-text { min-width: 0; }
+  .stories .fragment .frag-body, .cluster .fragment .frag-body { hanging-punctuation: allow-end; }
+  .stories .frag-body {
+    font: 400 clamp(16px, 1.23vw, 19px)/2.23 var(--ff-mincho);
+    letter-spacing: .048em; color: #343331; text-wrap: pretty;
+  }
+  .frag-body p + p { margin-top: 1.85em; }
+  :is(.stories, .cluster) .frag-links { margin-top: 32px; }
+  .stories .frag-link { color: var(--muted); }
+  .line-unit {
+    display: inline-block; max-width: 100%; vertical-align: top;
+    word-break: normal; text-wrap: balance; overflow-wrap: normal;
+  }
+  .stories .frag-text { grid-area: 2 / 1 / 3 / -1; }
+  .stories .toggle-icon { grid-area: 1 / 2; justify-self: end; }
+  .stories .fragment-toggle::before { grid-area: 1 / 1; }
+  .folio a[aria-current]::after { background: var(--line); }
+  .folio a[aria-current]::before {
+    content: ''; position: absolute; bottom: 5px; height: 1px; width: 22px;
+    background: currentColor; transform-origin: left;
+  }
+
+  .cluster {
+    border: none; grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+    align-items: start; column-gap: 8%;
+    padding-block: clamp(58px,12svh,186px);
+  }
+  .cluster-head {
+    mix-blend-mode: screen; display: flex; flex-direction: column; align-items: center; gap: 14px;
+    position: sticky; top: 12svh; padding: 0; isolation: isolate; justify-content: center;
+    min-height: 65svh; align-self: start;
+  }
+  .cluster-head .ink-field {
+    position: relative; width: 120%; height: min(35vw,46svh,554px);
+    filter: grayscale(1); mix-blend-mode: screen;
+  }
+  .cluster-head:has(.ready) .cluster-mark { display: none; }
+  .cluster-head:not(:has(.ready)) .ink-field { position: absolute; }
+  .cluster-kanji { font-size: clamp(34px,3.6vw,55px); }
+  .cluster .fragment { padding: 7svh 0; align-self: center; border: none; }
+  .cluster .fragment + .fragment { border-top: var(--hairline); }
+  .cluster .fragment-toggle { padding: 0; }
+  .cluster .frag-inner { padding: 30px 0 0; }
+  .cluster .frag-text { font-size: clamp(22px,2vw,33px); }
+  .cluster .frag-sub { margin-top: 12px; font-size: 13px; }
+  .cluster .frag-body { font-size: clamp(15px,1.15vw,18px); line-height: 2.18; }
+  .cluster .frag-link { color: var(--ink); }
+  .pod-card span { font-size: 14px; }
+  .footer { min-height: 87svh; align-content: center; }
+  .footer .ink-field {
+    grid-column: 3; grid-row: 1 / 3; place-self: center;
+    inset: auto; position: relative; width: 100%; height: clamp(144px, 16vw, 225px);
+  }
+  .footer-kicker { grid-row: 1; }
+  .footer-intro { grid-row: 2; }
+}
+@media screen and (min-width: 761px) and (min-height: 665px) {
+  .byline { position: sticky; top: max(76px, 50svh - 304px); }
+}
+@media screen and (min-width: 761px) and (max-width: 1000px) {
+  .zone { --page: 84%; column-gap: 4%; }
+  .zone-sub { font-size: 26px; }
+  .zone-head { top: 52px; height: calc(100svh - 52px); }
+  .zone { scroll-margin-top: calc(52px - clamp(72px, 11svh, 136px)); }
+  .cluster { column-gap: 5%; }
+}
+@media screen and (max-width: 760px) {
+  .portrait { width: min(67%, 252px); }
+  .overview-body { font-size: 15px; }
+  .zone, #zone-2, .cluster {
+    width: var(--page); display: flex; flex-direction: column; align-items: stretch;
+    gap: 0; --plate: clamp(136px, 24svh, 235px);
+  }
+  .zone { --page: calc(100% - var(--edge)*2); scroll-margin-top: 0; }
+  .zone-head, #zone-2 .zone-head, .cluster-head {
+    position: sticky; top: 52px; height: var(--plate); z-index: 2;
+    display: grid; grid-template-columns: auto minmax(0,1fr); grid-template-rows: 1fr auto;
+    mix-blend-mode: normal; gap: 0 8px;
+    background: var(--paper); min-height: 0; width: 100%;
+  }
+  .zone-head::before, .cluster-head::before {
+    content: ''; position: absolute; z-index: -1; inset: -1px calc(-1 * var(--edge)) 0;
+    pointer-events: none; background: var(--paper);
+  }
+  .zone-head::after, .cluster-head::after {
+    content: ''; position: absolute; top: calc(100% - 1px); inset-inline: -2px; height: 32px;
+    background: linear-gradient(var(--paper), transparent); pointer-events: none;
+  }
+  .zone .zone-sub, #zone-2 .zone-sub {
+    writing-mode: horizontal-tb; grid-column: 1; grid-row: 1;
+    font-size: clamp(18px, 4.9vw, 27px); align-self: end; letter-spacing: .09em;
+  }
+  .zone .zone-sub span { font-size: 12px; margin: 0 .62em 0 0; vertical-align: middle; }
+  .zone .zone-sub span::after { width: 1.36em; height: 1px; margin: 0 0 0 .62em; }
+  .zone .vignette, #zone-2 .vignette, .cluster-head .ink-field {
+    grid-column: 2; grid-row: 1 / -1; width: 100%; height: calc(var(--plate) * .92);
+    justify-self: center;
+  }
+  .folio {
+    position: static; grid-column: 1; grid-row: 2; margin: 8px 0 calc(var(--plate)*.18) -9px;
+    justify-content: start;
+  }
+  .folio a { width: clamp(29px,8vw,42px); font-size: 12px; height: 40px; }
+  .folio a::after, .folio a[aria-current]::before { width: 17px; }
+  .stories .fragment { padding: 8svh 0; min-height: 59svh; }
+  .stories .fragment:first-child { padding-top: 5svh; }
+  :is(.stories,.cluster) :is(.fragment-toggle,a) { scroll-margin-top: calc(var(--plate) + 40px); }
+  .stories .fragment-toggle { gap: 14px 8px; }
+  .stories .fragment-toggle::before { font-size: 15px; }
+  .stories .frag-text { font-size: clamp(21px, 5.75vw, 28px); line-height: 1.72; }
+  .stories .frag-inner { padding-top: 30px; }
+  .stories .frag-body { font-size: clamp(15.5px,4.12vw,17.5px); line-height: 2.13; letter-spacing: .035em; }
+  .cluster { padding: 5svh 0; --paper: var(--night); }
+  .cluster-head { align-items: end; --plate: clamp(112px,21svh,200px); }
+  .cluster-head .ink-field { align-self: center; }
+  .zone-head .vignette { align-self: center; overflow: clip; }
+  [data-motion="on"] .zone .zone-head .vignette { translate: none; }
+  .cluster-mark { grid-column: 2; grid-row: 1/-1; justify-self: center; align-self: center; }
+  .cluster-kanji { grid-column: 1; grid-row: 1; font-size: 31px; }
+  .cluster-en { grid-column: 1; grid-row: 2; margin: 9px 0 calc(var(--plate)*.23); font-size: 9px; }
+  .cluster .fragment { width: 100%; padding-block: 6svh; }
+  .cluster .fragment:first-of-type { padding-top: 4svh; }
+  .cluster .frag-text { font-size: clamp(20px,5.45vw,25px); }
+  .footer .ink-field { height: clamp(126px,36vw,180px); margin: 0 auto 32px; }
+  html:not(.js-ready) .footer .ink-field, .footer .ink-field.no-ink { display: none; }
+  .cluster .frag-sub { font-size: 12px; margin-top: 8px; }
+  .pod-card span { font-size: 13px; }
+}
+@media screen and (max-width: 359px) {
+  .stories .frag-text { font-size: 5.9vw; letter-spacing: .025em; }
+  .zone .zone-sub { letter-spacing: .04em; }
+  .cluster .frag-text { font-size: 19px; }
+  .zone .folio a { width: 28px; }
+}
+@media screen and (max-height: 530px) {
+  .zone { scroll-margin-top: 0; }
+  .zone-head, #zone-2 .zone-head, .cluster-head { position: relative; top: 0; }
+  :is(.stories,.cluster) :is(.fragment-toggle,a) { scroll-margin-top: 24px; }
+}
+@media screen and (max-height: 530px) and (min-width: 761px) {
+  .zone-head, #zone-2 .zone-head, .cluster-head { position: sticky; top: 52px; height: calc(100svh - 52px); }
+  .zone-sub { font-size: 23px; }
+  .folio { bottom: 0; }
+}
+
+/* Type rises from the fold at the reader's pace. Keep it fully legible in
+   the central area, even if scrolling stops or reverses mid-paragraph. */
+@keyframes unfold-title {
+  from { opacity: .26; translate: 0 32px; }
+  to { opacity: 1; translate: 0; }
+}
+@keyframes wet-ink {
+  from { opacity: .45; translate: 0 14px; }
+  to { opacity: 1; translate: 0; }
+}
+@keyframes set-type {
+  from { opacity: .34; transform: translate3d(0, .94em, 0) rotate(1.6deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes follow-ink {
+  from { opacity: 0; transform: scaleY(0); }
+  20% { opacity: .4; }
+  75% { opacity: .56; }
+  to { opacity: 0; transform: scaleY(1); }
+}
+@keyframes trace { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes drift-portrait { from { scale: 1.14; } to { scale: .94; } }
+@supports (animation-timeline: view()) and (animation-range: entry 0% cover 20%) {
+  @media screen {
+    [data-motion="on"] :is(.stories, .cluster) :is(h3,h4):not(:focus-within, .cluster-kanji) {
+      animation: unfold-title linear both;
+      animation-timeline: view(block 0px);
+      animation-range: entry 0% cover 27%;
+    }
+    [data-motion="on"] :is(.frag-body p,.career-list li,.strengths-list li,.pod-card,.footer-link):not(:focus) {
+      animation: wet-ink linear both;
+      animation-timeline: view(block 0px);
+      animation-range: entry 0% cover 21%;
+    }
+    @supports (timeline-scope: --leaf) {
+      [data-motion="on"] .zone { timeline-scope: --leaf-0, --leaf-1, --leaf-2, --leaf-3, --leaf-4; }
+      [data-motion="on"] .stories .fragment {
+        view-timeline-name: var(--leaf); view-timeline-inset: 0;
+      }
+      [data-motion="on"] .folio a[aria-current]::before {
+        animation: trace linear both; animation-timeline: var(--leaf);
+        animation-range: cover 20% cover 78%;
+      }
+    }
+    [data-motion="on"] .stories h3 { view-timeline-name: --headline; view-timeline-inset: 0; }
+    [data-motion="on"] .stories h3:not(:focus-within) .line-unit {
+      animation: set-type var(--ease) both;
+      animation-timeline: --headline;
+      animation-range: cover calc(4% + var(--offset)) cover calc(28% + var(--offset));
+    }
+    /* A fine marginal stroke follows each paragraph without obscuring
+       the glyphs. Its timeline only spans the middle of the viewport. */
+    [data-motion="on"] :is(.frag-body p,.overview-body) {
+      view-timeline-name: --ink-line;
+      view-timeline-inset: 44% 43%;
+    }
+    [data-motion="on"] .fragment-detail.is-open > div { overflow-clip-margin: 22px; }
+    [data-motion="on"] :is(.frag-body p,.overview-body)::before {
+      content: ''; position: absolute; top: .54em; bottom: .54em;
+      left: clamp(-20px,-1.4vw,-12px); width: 1px; background: currentColor;
+      transform-origin: top; animation: follow-ink linear both;
+      animation-timeline: --ink-line; pointer-events: none;
+    }
+    @media (max-width: 760px) and (min-height: 531px) {
+      [data-motion="on"] .main .frag-body p { view-timeline-inset: 56% 30%; }
+    }
+    [data-motion="on"] .prelude { view-timeline-name: --portrait; }
+    [data-motion="on"] .portrait img {
+      animation: drift-portrait linear both;
+      animation-timeline: --portrait;
+    }
+  }
+}
+
 html:not([data-motion="on"]) *, html:not([data-motion="on"]) *::before, html:not([data-motion="on"]) *::after {
   transition: none !important; animation: none !important;
 }
 @media print {
-  .chapter-nav, .paper-grain, .progress-line, .skip-link, #scroll-indicator, .back-to-top,
-  .hero-meta, .hero-edition, .scene, .motion, .currents, .toggle-icon { display: none; }
+  .folio, .chapter-nav, .paper-grain, .progress-line, .skip-link, #scroll-indicator, .back-to-top,
+  .hero-meta, .hero::after, .edition-frame, .scene, .motion, .tide, .ink-field, .toggle-icon { display: none; }
   * { animation: none !important; transition: none !important; }
-  .hero { height: auto; min-height: 0; padding-block: 48px; }
+  [data-motion="on"] .overture, [data-motion="on"] .overture.tracked { height: auto; min-height: 0; }
+  [data-motion="on"] .hero, [data-motion="on"] .tracked .hero, .hero { position: relative; --ink: #171717; background: none; height: auto; min-height: 0; padding-block: 48px; }
   .hero-copy { position: static; transform: none; font-size: 28px; }
   .hero-lines { writing-mode: horizontal-tb; }
+  .hero-lines a { text-shadow: none; }
   .hero-lines .hanko { display: none; }
   .js-ready .frag-inner { opacity: 1; transform: none; }
   .js-ready .fragment-detail { grid-template-rows: 1fr; visibility: visible; }
-  .breath { min-height: 160px; }
+  .breath, .chapter { min-height: 160px; }
+  .chapter::before, .travel-track { display: none; }
+  .breath-circle { display: none; }
+  .vignette:has(.ready) img { visibility: visible; }
   .zone-head { position: static; }
   .fragment-toggle { break-after: avoid; }
   .practices { --ink: #222; --muted: #333; color: #222; background: none; }

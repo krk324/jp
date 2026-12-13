@@ -23,9 +23,9 @@
   <meta name="twitter:title" content="河畠 輝（カワバタカガヤキ） — KAGAYAKI KAWABATA">
   <meta name="twitter:description" content="シンギュラリティ時代の「意識変容」・ポスト資本主義の可能性を、テクノロジー・人生物語・地域コミュニティ・日本文化から探究実践しています。">
   <meta name="twitter:image" content="https://kagakawa.com/jp/profile.jpg">
-  <meta name="theme-color" content="#f8f7f4">
+  <meta name="theme-color" content="#090909">
   <link rel="icon" href="./images/favicon.png">
-  <link rel="preload" href="./fonts/zen-old-mincho-regular.woff2?v=1758139e65b2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/zen-old-mincho-regular.woff2?v=56644ebbc505" as="font" type="font/woff2" crossorigin>
   <script>
     document.documentElement.classList.add('js-ready');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -33,28 +33,12 @@
     }
   </script>
   <link rel="stylesheet" href="./css/tokens.css?v=f2fd10add2">
-  <link rel="stylesheet" href="./css/site.css?v=0737355fbea8">
-  <script defer src="./js/site.js?v=6e4e17a179cc" onerror="document.documentElement.classList.remove('js-ready'); delete document.documentElement.dataset.motion"></script>
+  <link rel="stylesheet" href="./css/site.css?v=fd2dae5dd95b">
+  <script defer src="./js/cosmos.js?v=f6ec690a2e83"></script>
+  <script defer src="./js/site.js?v=7dabd254bb8d" onerror="document.documentElement.classList.remove('js-ready'); delete document.documentElement.dataset.motion"></script>
 </head>
 
 <body>
-  <!-- Brush mark behind the closing line of the story. -->
-  <svg class="marks" width="0" height="0" aria-hidden="true">
-    <defs>
-      <filter id="bristles" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency=".26" numOctaves="3" seed="27" result="fiber"/>
-        <feDisplacementMap in="SourceGraphic" in2="fiber" scale="3.3" xChannelSelector="R" yChannelSelector="G"/>
-      </filter>
-      <g id="brush" fill="currentColor" filter="url(#bristles)">
-        <path d="M74 11C89 17 100 36 97 54C94 78 72 98 47 97C18 96 2 76 4 49C6 21 25 6 50 5C69 4 85 15 88 25C77 14 61 10 51 13C30 16 19 31 19 51C18 72 34 86 53 86C76 85 90 69 90 46C90 33 81 19 74 11Z"/>
-        <path d="M83 15C109 38 101 74 71 90C98 70 105 40 83 15M5 34C10 14 37 -7 66 6C40 0 20 10 5 34M31 96C4 85 -2 57 6 38C0 64 14 87 31 96M73 78C51 94 15 78 22 44C19 78 51 91 73 78M70 13C48 7 26 20 21 40C31 17 54 11 70 13Z"/>
-        <path d="M26 27C40 10 58 8 79 19M8 77C20 97 49 102 68 93M90 37C97 64 75 84 62 84M70 12C89 20 95 37 91 56M31 77C12 58 23 32 30 27" fill="none" stroke="currentColor" stroke-width=".9"/>
-        <path d="M17 68C8 34 30 11 56 10M10 42C18 11 47 2 70 12M23 76C42 102 87 84 92 56" stroke="var(--paper)" stroke-width=".85" opacity=".66" fill="none"/>
-        <circle cx="81" cy="8" r="1.35"/><circle cx="77" cy="5" r=".75"/>
-      </g>
-    </defs>
-  </svg>
-
   <a class="skip-link" href="#profile">本文へ移動</a>
   <div class="paper-grain" aria-hidden="true"></div>
   <div class="progress-line" aria-hidden="true"></div>
@@ -68,63 +52,66 @@
     <a href="#contact" aria-label="縁 つながる"><span>縁</span><span class="nav-title">つながる</span></a>
   </nav>
 
-  <!-- HERO -->
-  <section class="hero" id="top" aria-label="はじまり">
-    <div class="scene">
-      <div class="ink-art">
-        <img src="./images/ku/jugyuzu.webp?v=c4702d7b0674" width="1254" height="1254" alt="十牛図に着想を得た円相。右下の墨の線に、頭を下げた牛の姿が浮かぶ。" fetchpriority="high">
-        <canvas class="ink-dust" aria-hidden="true"></canvas>
+  <!-- 星の円相から、日常の墨の円相へ。 -->
+  <section class="overture" id="top" aria-label="はじまり">
+    <div class="hero">
+      <div class="scene">
+        <div class="sky">
+          <img class="horizon" src="./images/ku/enso-points.webp?v=c9e0ff62557e" alt="静かな水面に立つ一人の後ろ姿。その先に星の光で描かれた円相。" width="1600" height="1230" decoding="async" fetchpriority="low">
+          <canvas class="stardust" data-scene="0" aria-hidden="true"></canvas>
+        </div>
       </div>
-    </div>
 
-    <header class="hero-meta">
-      <a href="#profile" class="hero-name">
-        <span>河畠 輝<small lang="en">KAGAYAKI KAWABATA</small></span>
+      <header class="hero-meta">
+        <a href="#profile" class="hero-name">
+          <span>河畠 輝<small lang="en">KAGAYAKI KAWABATA</small></span>
+        </a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="hero-index" aria-label="目次">
+          <span></span><span></span>
+        </button>
+        <nav class="hero-index" id="hero-index" aria-label="ページ内リンク">
+          <a href="#profile">プロフィール</a>
+          <a href="#zone-1">人生物語</a>
+          <a href="#practices">営み</a>
+          <a href="#contact">つながる</a>
+        </nav>
+        <nav class="language" aria-label="言語">
+          <span aria-current="page">JP</span><span aria-hidden="true">/</span>
+          <a href="https://kagakawa.com/" lang="en" aria-label="Switch to English">EN</a>
+        </nav>
+      </header>
+
+      <div class="hero-copy">
+        <div class="edition-frame"><p class="hero-edition" lang="en">A LIFE IN THREE CHAPTERS</p></div>
+        <div class="hero-lines" role="group" aria-label="成功を追い、真理を追い、また日常に。">
+          <p><a href="#zone-1"><span>成功を</span><span>追い、</span></a></p>
+          <p><a href="#zone-2"><span>真理を</span><span>追い、</span></a></p>
+          <p><a href="#zone-3"><span>また</span><span>日常に。</span><img class="hanko" src="./kagakawa-hanko.png" width="40" height="40" alt=""></a></p>
+        </div>
+      </div>
+
+      <a id="scroll-indicator" href="#profile" aria-label="プロフィールへ進む">
+        <svg width="20" height="48" viewBox="0 0 20 48" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M10 1V46L3 36"/>
+        </svg>
+        <span lang="en">scroll</span>
       </a>
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="hero-index" aria-label="目次">
-        <span></span><span></span>
+      <button class="motion" type="button" aria-label="アニメーション" aria-pressed="false" hidden>
+        <span class="motion-label" lang="en">MOTION OFF</span>
+        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" fill="currentColor">
+          <circle cx="18" cy="18" r="17" fill="none" stroke="currentColor"/>
+          <path class="pause" d="M14.5 13H16.5V23H14.5ZM19.5 13H21.5V23H19.5Z"/>
+          <path class="play" d="M15 12L24 18L15 24Z"/>
+        </svg>
       </button>
-      <nav class="hero-index" id="hero-index" aria-label="ページ内リンク">
-        <a href="#profile">プロフィール</a>
-        <a href="#zone-1">人生物語</a>
-        <a href="#practices">営み</a>
-        <a href="#contact">つながる</a>
-      </nav>
-      <nav class="language" aria-label="言語">
-        <span aria-current="page">JP</span><span aria-hidden="true">/</span>
-        <a href="https://kagakawa.com/" lang="en" aria-label="Switch to English">EN</a>
-      </nav>
-    </header>
-
-    <div class="hero-copy">
-      <p class="hero-edition" lang="en">A LIFE IN THREE CHAPTERS</p>
-      <div class="hero-lines" role="group" aria-label="成功を追い、真理を追い、また日常に。">
-        <p><span>成功を</span><span>追い、</span></p>
-        <p><span>真理を</span><span>追い、</span></p>
-        <p><span>また</span><span>日常に。</span><img class="hanko" src="./kagakawa-hanko.png" width="40" height="40" alt=""></p>
-      </div>
     </div>
-
-    <a id="scroll-indicator" href="#profile" aria-label="プロフィールへ進む">
-      <svg width="20" height="48" viewBox="0 0 20 48" fill="none" stroke="currentColor" aria-hidden="true">
-        <path d="M10 1V46L3 36"/>
-      </svg>
-      <span lang="en">scroll</span>
-    </a>
-    <button class="motion" type="button" aria-label="アニメーション" aria-pressed="false" hidden>
-      <span class="motion-label" lang="en">MOTION OFF</span>
-      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" fill="currentColor">
-        <circle cx="18" cy="18" r="17" fill="none" stroke="currentColor"/>
-        <path class="pause" d="M14.5 13H16.5V23H14.5ZM19.5 13H21.5V23H19.5Z"/>
-        <path class="play" d="M15 12L24 18L15 24Z"/>
-      </svg>
-    </button>
   </section>
 
   <!-- PRELUDE -->
   <section class="prelude spread" id="profile" tabindex="-1" aria-label="プロフィール">
     <div class="byline">
       <div class="portrait">
+        <canvas class="ink-field" data-scene="8" aria-hidden="true"></canvas>
         <img src="./profile.jpg" alt="河畠 輝" width="400" height="400" loading="lazy" decoding="async">
       </div>
       <div class="name-block">
@@ -212,15 +199,18 @@
       <header class="zone-head">
         <div class="vignette">
           <img src="./images/ku/chapter-1.webp?v=2df4fc32fc34" width="1000" height="800" loading="lazy" decoding="async" alt="">
+          <canvas class="ink-field" data-scene="1" aria-hidden="true"></canvas>
         </div>
         <h2 class="zone-sub" id="zone-title-1"><span>一</span>成功を追う</h2>
       </header>
       <div class="stories">
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-2" disabled aria-expanded="true" aria-controls="fragment-detail-2">
-            <span class="frag-text">シカゴの銃声が聞こえる<wbr>街で生まれた</span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h3>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-2" disabled aria-expanded="true" aria-controls="fragment-detail-2">
+              <span class="frag-text">シカゴの銃声が聞こえる<wbr>街で生まれた</span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h3>
           <section class="fragment-detail" id="fragment-detail-2" aria-labelledby="fragment-toggle-2">
             <div>
               <div class="frag-inner">
@@ -233,10 +223,12 @@
         </div>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-3" disabled aria-expanded="true" aria-controls="fragment-detail-3">
-            <span class="frag-text">大企業から、<wbr>社長の鞄持ち、<wbr>そして起業</span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h3>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-3" disabled aria-expanded="true" aria-controls="fragment-detail-3">
+              <span class="frag-text">大企業から、<wbr>社長の鞄持ち、<wbr>そして起業</span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h3>
           <section class="fragment-detail" id="fragment-detail-3" aria-labelledby="fragment-toggle-3">
             <div>
               <div class="frag-inner">
@@ -251,17 +243,19 @@
         </div>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-4" disabled aria-expanded="true" aria-controls="fragment-detail-4">
-            <span class="frag-text">500億円が<wbr>一晩で消えた</span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h3>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-4" disabled aria-expanded="true" aria-controls="fragment-detail-4">
+              <span class="frag-text">500億円が<wbr>一晩で消えた</span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h3>
           <section class="fragment-detail" id="fragment-detail-4" aria-labelledby="fragment-toggle-4">
             <div>
               <div class="frag-inner">
                 <div class="frag-body">
-                  <p>「起業したい」の裏側にあったのは「成功したい」という渇望だった。自分の事業を運営しながら関わり始めたコインチェックは、まだ社員数名だった。創業者が圧倒的に優れた技術者であったこと。そして口座開設のUXがシンプルでユーザーに寄り添っていたこと。市場が伸びたとき、ここなら勝つ——自社サービスをすべて閉じてフルコミットを決めた。2号社員として、海外事業開発責任者、マーケティング、人事、Web開発を担当。</p>
+                  <p>「起業したい」の裏側にあったのは「成功したい」という渇望だった。自分の事業を運営しながら関わり始めたコインチェックは、まだ社員数名だった。創業者が圧倒的に優れた技術者であったこと。そして口座開設のUXがシンプルでユーザーに寄り添っていたこと。市場が伸びたとき、ここなら勝つ——自社サービスをすべて閉じてフルコミットを決めた。2号社員として、海外事業開発責任者、マーケティング、採用、営業、Web開発を担当。やれる事はなんでもした。</p>
                   <p>毎日が綱渡りだった。山のようなタスクを処理し続け、まるで機械のようだった。この間まで詐欺と言われていた暗号通貨——その電子的なデータを売るだけで、一年余りで会社は1日に数億円を稼ぐようになった。事業は永遠に伸びるのではないか——そう錯覚するほど、感覚は麻痺していた。</p>
-                  <p>ある朝、約500億円がハッキングで一晩にして消えた。国際機関と連携した追跡をリードしながら、ずっと考えていた。自分たちの成功にばかり気を取られていた。そこにユーザーやメンバーの幸せはあったのか。自分自身は幸せだったといえるのか。</p>
+                  <p data-turn>ある朝、約500億円がハッキングで一晩にして消えた。国際機関と連携した追跡をリードしながら、ずっと考えていた。自分たちの成功にばかり気を取られていた。そこにユーザーやメンバーの幸せはあったのか。自分自身は幸せだったといえるのか。</p>
                   <p>M&amp;Aを経て退職した。お金という幻想が崩れたあと、手元に残ったのは問いだった。</p>
                 </div>
                 <div class="frag-links">
@@ -274,10 +268,12 @@
         </div>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-5" disabled aria-expanded="true" aria-controls="fragment-detail-5">
-            <span class="frag-text">もっと大きな意義と<wbr>成功を求め<wbr>シリコンバレーへ</span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h3>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-5" disabled aria-expanded="true" aria-controls="fragment-detail-5">
+              <span class="frag-text">もっと大きな意義と<wbr>成功を求め<wbr>シリコンバレーへ</span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h3>
           <section class="fragment-detail" id="fragment-detail-5" aria-labelledby="fragment-toggle-5">
             <div>
               <div class="frag-inner">
@@ -298,7 +294,8 @@
     </section>
 
     <!-- breath 1→2 -->
-    <section class="breath">
+    <section class="breath crossing">
+      <canvas class="ink-field" data-scene="4" aria-hidden="true"></canvas>
       <span class="breath-mark" aria-hidden="true"></span>
       <p>一瞬だけ掴んだ成功の質感。</p>
       <p>そこに満足感はなかった。</p>
@@ -309,15 +306,18 @@
       <header class="zone-head">
         <div class="vignette">
           <img src="./images/ku/chapter-2.webp?v=3c3322388dce" width="1000" height="800" loading="lazy" decoding="async" alt="">
+          <canvas class="ink-field" data-scene="2" aria-hidden="true"></canvas>
         </div>
         <h2 class="zone-sub" id="zone-title-2"><span>二</span>真理を追う</h2>
       </header>
       <div class="stories">
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-6" disabled aria-expanded="true" aria-controls="fragment-detail-6">
-            <span class="frag-text">やりたいことを、<wbr>片っ端から</span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h3>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-6" disabled aria-expanded="true" aria-controls="fragment-detail-6">
+              <span class="frag-text">やりたいことを、<wbr>片っ端から</span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h3>
           <section class="fragment-detail" id="fragment-detail-6" aria-labelledby="fragment-toggle-6">
             <div>
               <div class="frag-inner">
@@ -331,10 +331,12 @@
         </div>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-7" disabled aria-expanded="true" aria-controls="fragment-detail-7">
-            <span class="frag-text">12日間、<wbr>誰とも話さなかった</span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h3>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-7" disabled aria-expanded="true" aria-controls="fragment-detail-7">
+              <span class="frag-text">12日間、<wbr>誰とも話さなかった</span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h3>
           <section class="fragment-detail" id="fragment-detail-7" aria-labelledby="fragment-toggle-7">
             <div>
               <div class="frag-inner">
@@ -353,16 +355,18 @@
         </div>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-8" disabled aria-expanded="true" aria-controls="fragment-detail-8">
-            <span class="frag-text">社会課題の解決すら、<wbr>エゴだった</span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h3>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-8" disabled aria-expanded="true" aria-controls="fragment-detail-8">
+              <span class="frag-text">社会課題の解決すら、<wbr>エゴだった</span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h3>
           <section class="fragment-detail" id="fragment-detail-8" aria-labelledby="fragment-toggle-8">
             <div>
               <div class="frag-inner">
                 <div class="frag-body">
                   <p>愛の感覚で歩み始めた先に選んだのが、エクサウィザーズだった。Well-being AIプロダクトを立ち上げ、在籍中に上場を経験。社会課題を解決する——そう信じて入った。</p>
-                  <p>しかし気がつけば、資本主義の力学に飲み込まれていた。シリコンバレーで外から眺めていた構造の中に、今度は自分がいた。</p>
+                  <p>しかし気がつけば、資本主義の力学に飲み込まれていた。シリコンバレーで外から眺めていた構造の中に、また自分がいた。</p>
                   <p>そしてもうひとつ気づいた。社会課題を解決したいという善意の奥に、「何かに認められたい自分」がいた。それはヴィパッサナー瞑想で感じた愛ではなかった。</p>
                 </div>
                 <div class="frag-links">
@@ -375,16 +379,18 @@
         </div>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-9" disabled aria-expanded="true" aria-controls="fragment-detail-9">
-            <span class="frag-text">仏教とAIを探究していたら、<wbr>芸人になっていた。</span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h3>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-9" disabled aria-expanded="true" aria-controls="fragment-detail-9">
+              <span class="frag-text">仏教とAIを探究していたら、<wbr>芸人になっていた。</span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h3>
           <section class="fragment-detail" id="fragment-detail-9" aria-labelledby="fragment-toggle-9">
             <div>
               <div class="frag-inner">
                 <div class="frag-body">
-                  <p>コーチングを続けるなかで気づいたことがある。コーチングにたどり着く時点で、その人はもう変容の道に入っている。問題は、その手前にいる人たちだった。</p>
-                  <p>たどり着いたのが、お笑いだった。タイタンの学校へ入り、芸人カガヤキマンとして活動。人は常識から少しズレたときに気づき、笑う。瞑想やコーチングと、同じ山を別ルートで登っていた。</p>
+                  <p>コーチングを学び沢山の人と対話をする中で気づいたことがある。コーチングにたどり着く時点で、その人はもう変容の道に入っている。問題は、その手前にいる人たちだった。</p>
+                  <p>たどり着いたのが、お笑いだった。タイタンの学校へ入り、芸人カガヤキマンとして活動。人は常識から少しズレたときに気づき、笑う。瞑想やコーチングと同じ山を別ルートで登りだした。</p>
                   <p>思想を遊びながら検証する——そんな生き方がはじまった。</p>
                 </div>
                 <div class="frag-links">
@@ -399,16 +405,18 @@
         </div>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-10" disabled aria-expanded="true" aria-controls="fragment-detail-10">
-            <span class="frag-text">死の淵で、<wbr>空(くう)を見た</span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h3>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-10" disabled aria-expanded="true" aria-controls="fragment-detail-10">
+              <span class="frag-text">死の淵で、<wbr>空(くう)を見た</span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h3>
           <section class="fragment-detail" id="fragment-detail-10" aria-labelledby="fragment-toggle-10">
             <div>
               <div class="frag-inner">
                 <div class="frag-body">
-                  <p>意識変容の最前線にあるプログラムで、臨死体験をした。この世とあの世の狭間で見たのは「空(くう)」だった。</p>
-                  <p>お金も成功も意味も、すでに手放してきた。ここではさらに、肉体も、息すらも手放した。意識だけになった世界では、すべてがあり、すべてがなかった。</p>
+                  <p>意識変容の最前線にある植物療法プログラムで、臨死体験をした。この世とあの世の狭間で見たのは「空(くう)」だった。</p>
+                  <p data-turn>お金も成功も意味も、すでに手放してきた。ここではさらに、肉体も、息すらも手放した。意識だけになった世界では、すべてがあり、すべてがなかった。</p>
                   <p>そこから戻ってきたとき、息ができることが奇跡だった。家族がいることが奇跡だった。空(くう)を体験したら、日常が輝いた。</p>
                 </div>
                 <div class="frag-links">
@@ -423,9 +431,9 @@
     </section>
 
     <!-- breath 2→3 -->
-    <section class="breath">
-      <span class="breath-mark" aria-hidden="true"></span>
-      <p>手放すたびに、本当に大切なコトが見えてきた。</p>
+    <section class="breath clearing">
+      <canvas class="ink-field" data-scene="5" aria-hidden="true"></canvas>
+      <p><span>手放すたびに、</span><span>本当に大切なコトが</span><span>見えてきた。</span></p>
     </section>
 
     <!-- ── ZONE 3: 三 また日常に（還り） ── -->
@@ -433,22 +441,24 @@
       <header class="zone-head">
         <div class="vignette">
           <img src="./images/ku/chapter-3.webp?v=3780740e372b" width="1000" height="800" loading="lazy" decoding="async" alt="">
-          <span class="ink-drop" aria-hidden="true"></span>
+          <canvas class="ink-field" data-scene="3" aria-hidden="true"></canvas>
         </div>
         <h2 class="zone-sub" id="zone-title-3"><span>三</span>また日常に</h2>
       </header>
       <div class="stories">
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-11" disabled aria-expanded="true" aria-controls="fragment-detail-11">
-            <span class="frag-text">日常に帰ってきた</span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h3>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-11" disabled aria-expanded="true" aria-controls="fragment-detail-11">
+              <span class="frag-text">日常に帰ってきた</span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h3>
           <section class="fragment-detail" id="fragment-detail-11" aria-labelledby="fragment-toggle-11">
             <div>
               <div class="frag-inner">
                 <div class="frag-body">
                   <p>空を見て、帰ってきた場所は日常だった。妥協ではない。外を追い、内に潜り、すべてを手放した末に、目の前にあるものがすべてだと気づいた。</p>
-                  <p>AIが人間の知性を超えていく時代に入った。だからこそ、自分の内側と向き合う力が要る。意識が変われば、生き方が変わる。生き方が変わり、世界をメタ認知できると、目の前の日常を大切にできる人が増える。これまでの自分の旅路が教えてくれたのは、そういうことだった。</p>
+                  <p>AIが人間の知性を超えていく時代に入った。だからこそ、自分の内側と向き合う力が要る。意識が変われば、生き方が変わる。生き方が変わり、本当の意味でいまを生き、感謝する事ができると、目の前の日常を大切にできる人が増える。これまでの自分の旅路が教えてくれたのは、そういうことだった。</p>
                 </div>
               </div>
             </div>
@@ -456,16 +466,18 @@
         </div>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-12" disabled aria-expanded="true" aria-controls="fragment-detail-12">
-            <span class="frag-text">意識変容の場をつくる</span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h3>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-12" disabled aria-expanded="true" aria-controls="fragment-detail-12">
+              <span class="frag-text">意識変容と繋がりの<wbr>場を創る</span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h3>
           <section class="fragment-detail" id="fragment-detail-12" aria-labelledby="fragment-toggle-12">
             <div>
               <div class="frag-inner">
                 <div class="frag-body">
-                  <p>成功を追い、意味を追い、真理を追って、日常に還った。その旅路で気づいた。人の意識は、情報では変わらない。葛藤に直面した時、対話で問われたとき、同じ場を共有した時——体験を通じてしか、人は本当には変わらない。</p>
-                  <p>内的変容を促し、元来の自然な状態で生きる。そんなきっかけとなる瞬間を、場所や体験を通じて届けたいと思っています。</p>
+                  <p>成功を追い、意味を追い、真理を追って、日常に還った。その旅路で気づいた。人の意識は、情報では変わらない。葛藤に直面した時、対話で問われたとき、同じ場を共有した時——経験を通じてしか、人は本当には変わらない。</p>
+                  <p>内的変容を促し、元来の自然な状態で生きる。そして、その状態で人や社会や自然と繋がる。そんなきっかけとなる瞬間を、場所や体験を通じて届けたいと思っています。</p>
                 </div>
               </div>
             </div>
@@ -475,8 +487,9 @@
     </section>
 
     <!-- breath 3 — 還り → 営み -->
-    <section class="breath">
-      <svg class="breath-circle" viewBox="0 0 100 100" aria-hidden="true"><use href="#brush"/></svg>
+    <section class="breath homecoming">
+      <canvas class="ink-field" data-scene="6" aria-hidden="true"></canvas>
+      <img class="breath-circle" src="./images/ku/jugyuzu.webp?v=c4702d7b0674" width="1254" height="1254" alt="十牛図に着想を得た円相。右下の墨の線に、頭を下げた牛の姿が浮かぶ。" loading="lazy" decoding="async">
       <p>今、ここに。</p>
     </section>
 
@@ -485,26 +498,13 @@
       <header class="chapter">
         <span class="chapter-sub">現在の実践</span>
         <h2 class="chapter-title" id="practice-title">営み</h2>
-        <svg class="currents" viewBox="0 0 660 170" fill="none" stroke="currentColor" aria-hidden="true">
-          <defs>
-            <path id="stream" pathLength="1" d="M0 74C86 98 99 30 196 45S321 138 443 73S567-13 660 18"/>
-          </defs>
-          <use href="#stream"/>
-          <use href="#stream" y="7"/>
-          <use href="#stream" y="14"/>
-          <use href="#stream" y="21"/>
-          <use href="#stream" y="28"/>
-          <use href="#stream" y="35"/>
-          <use href="#stream" y="42"/>
-          <use href="#stream" y="49"/>
-          <use href="#stream" y="56"/>
-          <use href="#stream" y="63"/>
-        </svg>
+        <canvas class="tide" data-scene="7" aria-hidden="true"></canvas>
       </header>
 
       <!-- ── CLUSTER: 暮らし ── -->
       <section class="cluster" aria-labelledby="cluster-title-1">
         <header class="cluster-head">
+          <canvas class="ink-field" data-scene="9" aria-hidden="true"></canvas>
           <svg class="cluster-mark" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
             <circle cx="26" cy="10" r="5"/><path d="M1 27L11 12L22 27M18 22L23 17L33 27M4 30H30"/>
           </svg>
@@ -513,10 +513,12 @@
         </header>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-13" disabled aria-expanded="true" aria-controls="fragment-detail-13">
-            <span class="frag-text">家業を営む<span class="frag-sub">ao.inc. / 美容サロン9店舗</span></span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h4>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-13" disabled aria-expanded="true" aria-controls="fragment-detail-13">
+              <span class="frag-text">家業を営む<span class="frag-sub">ao.inc. / 美容サロン9店舗</span></span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h4>
           <section class="fragment-detail" id="fragment-detail-13" aria-labelledby="fragment-toggle-13">
             <div>
               <div class="frag-inner">
@@ -533,10 +535,12 @@
         </div>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-14" disabled aria-expanded="true" aria-controls="fragment-detail-14">
-            <span class="frag-text">千年の森を育てる<span class="frag-sub">SHINDO</span></span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h4>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-14" disabled aria-expanded="true" aria-controls="fragment-detail-14">
+              <span class="frag-text">千年の森を育てる<span class="frag-sub">SHINDO</span></span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h4>
           <section class="fragment-detail" id="fragment-detail-14" aria-labelledby="fragment-toggle-14">
             <div>
               <div class="frag-inner">
@@ -556,6 +560,7 @@
       <!-- ── CLUSTER: 声 ── -->
       <section class="cluster" aria-labelledby="cluster-title-2">
         <header class="cluster-head">
+          <canvas class="ink-field" data-scene="10" aria-hidden="true"></canvas>
           <svg class="cluster-mark" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 15V19M8 10V24M13 4V30M18 12V22M23 7V27M28 12V22M33 15V19"/>
           </svg>
@@ -564,10 +569,12 @@
         </header>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-15" disabled aria-expanded="true" aria-controls="fragment-detail-15">
-            <span class="frag-text">声(Podcast)で届ける<span class="frag-sub">戦略的幸福論 / 超実践的ヒモ理論 / <span>STORYS 人生物語</span></span></span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h4>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-15" disabled aria-expanded="true" aria-controls="fragment-detail-15">
+              <span class="frag-text">声(Podcast)で届ける<span class="frag-sub">戦略的幸福論 / 超実践的ヒモ理論 / <span>STORYS 人生物語</span></span></span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h4>
           <section class="fragment-detail" id="fragment-detail-15" aria-labelledby="fragment-toggle-15">
             <div>
               <div class="frag-inner">
@@ -597,10 +604,12 @@
         </div>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-16" disabled aria-expanded="true" aria-controls="fragment-detail-16">
-            <span class="frag-text">声の力で、つながりを育てる<span class="frag-sub">STORYS Podcast Studio</span></span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h4>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-16" disabled aria-expanded="true" aria-controls="fragment-detail-16">
+              <span class="frag-text">声の力で、つながりを育てる<span class="frag-sub">STORYS Podcast Studio</span></span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h4>
           <section class="fragment-detail" id="fragment-detail-16" aria-labelledby="fragment-toggle-16">
             <div>
               <div class="frag-inner">
@@ -620,6 +629,7 @@
       <!-- ── CLUSTER: 物語 ── -->
       <section class="cluster" aria-labelledby="cluster-title-3">
         <header class="cluster-head">
+          <canvas class="ink-field" data-scene="11" aria-hidden="true"></canvas>
           <svg class="cluster-mark" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
             <path d="M2 6Q11 5 17 10Q23 5 32 6V25Q23 24 17 29Q11 24 2 25ZM17 10V29M7 12Q10 12 13 14M7 16Q10 16 13 18"/>
           </svg>
@@ -628,15 +638,17 @@
         </header>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-17" disabled aria-expanded="true" aria-controls="fragment-detail-17">
-            <span class="frag-text">人生物語から変容の瞬間を、<wbr>地図にする<span class="frag-sub">STORYS.JP</span></span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h4>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-17" disabled aria-expanded="true" aria-controls="fragment-detail-17">
+              <span class="frag-text">物語から人と人、<wbr>人と地域を繋げる<span class="frag-sub">STORYS.JP</span></span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h4>
           <section class="fragment-detail" id="fragment-detail-17" aria-labelledby="fragment-toggle-17">
             <div>
               <div class="frag-inner">
                 <div class="frag-body">
-                  <p>株式会社和百八 発起人・取締役。人の人生の背景にある物語を、語り・残し・届けるプラットフォーム STORYS.JP を運営。深いインタビューで変容の瞬間を捉え、それを次の誰かの気づきにつなげる。</p>
+                  <p>株式会社和百八 発起人・取締役。人の人生の背景にある物語を、語り・残し・届けるプラットフォーム STORYS.JP を運営。深いインタビューで人生を知り、地域の関係人口を育む。</p>
                 </div>
                 <div class="frag-links">
                   <a href="https://www.wa108.com/" target="_blank" rel="noopener noreferrer"
@@ -649,15 +661,17 @@
         </div>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-18" disabled aria-expanded="true" aria-controls="fragment-detail-18">
-            <span class="frag-text">108人で助け合う<span class="frag-sub">STORYS STAND / 池尻大橋</span></span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h4>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-18" disabled aria-expanded="true" aria-controls="fragment-detail-18">
+              <span class="frag-text">108人で助け合う<span class="frag-sub">STORYS STAND / 池尻大橋</span></span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h4>
           <section class="fragment-detail" id="fragment-detail-18" aria-labelledby="fragment-toggle-18">
             <div>
               <div class="frag-inner">
                 <div class="frag-body">
-                  <p>ポッドキャストスタジオ・共同書店・コワーキングを備えた、108名限定の会員制拠点。池尻大橋と沖縄を皮切りに展開する。声と本と人が交わる場所で、意識変容が自然に起きる生態系をつくる。</p>
+                  <p>ポッドキャストスタジオ・共同書店・コワーキングを備えた、108名限定の会員制拠点。池尻大橋と沖縄を皮切りに展開する。声と本と人が交わる場所で、繋がりが自然に起きる生態系をつくる。</p>
                 </div>
                 <div class="frag-links">
                   <a href="https://www.storys.jp/podcasts/stand/tokyo/studio" target="_blank" rel="noopener noreferrer"
@@ -672,6 +686,7 @@
       <!-- ── CLUSTER: 対話 ── -->
       <section class="cluster" aria-labelledby="cluster-title-4">
         <header class="cluster-head">
+          <canvas class="ink-field" data-scene="12" aria-hidden="true"></canvas>
           <svg class="cluster-mark" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="14" r="10"/><circle cx="22" cy="20" r="10"/>
           </svg>
@@ -680,10 +695,12 @@
         </header>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-19" disabled aria-expanded="true" aria-controls="fragment-detail-19">
-            <span class="frag-text">内面と向き合う対話<span class="frag-sub">ICF認定コーチ</span></span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h4>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-19" disabled aria-expanded="true" aria-controls="fragment-detail-19">
+              <span class="frag-text">内面と向き合う対話<span class="frag-sub">ICF認定コーチ</span></span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h4>
           <section class="fragment-detail" id="fragment-detail-19" aria-labelledby="fragment-toggle-19">
             <div>
               <div class="frag-inner">
@@ -706,6 +723,7 @@
       <!-- ── CLUSTER: 時代 ── -->
       <section class="cluster" aria-labelledby="cluster-title-5">
         <header class="cluster-head">
+          <canvas class="ink-field" data-scene="13" aria-hidden="true"></canvas>
           <svg class="cluster-mark" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
             <circle cx="17" cy="17" r="12"/><path d="M17 0V34M0 17H34M5 5L29 29M5 29L29 5"/>
           </svg>
@@ -714,10 +732,12 @@
         </header>
 
         <div class="fragment">
-          <button type="button" class="fragment-toggle" id="fragment-toggle-20" disabled aria-expanded="true" aria-controls="fragment-detail-20">
-            <span class="frag-text">AIの劇的進化を、<wbr>現場から伴走する<span class="frag-sub">Creative2 / AI顧問</span></span>
-            <span class="toggle-icon" aria-hidden="true"></span>
-          </button>
+          <h4>
+            <button type="button" class="fragment-toggle" id="fragment-toggle-20" disabled aria-expanded="true" aria-controls="fragment-detail-20">
+              <span class="frag-text">AIの劇的進化を、<wbr>現場から伴走する<span class="frag-sub">Creative2 / AI顧問</span></span>
+              <span class="toggle-icon" aria-hidden="true"></span>
+            </button>
+          </h4>
           <section class="fragment-detail" id="fragment-detail-20" aria-labelledby="fragment-toggle-20">
             <div>
               <div class="frag-inner">
@@ -760,6 +780,7 @@
 
   <!-- ── FOOTER (縁) ── -->
   <footer class="footer" id="contact" aria-label="つながる">
+    <canvas class="ink-field" data-scene="14" aria-hidden="true"></canvas>
     <div class="footer-kicker">縁<span lang="en">CONTACT</span></div>
     <p class="footer-intro">気になったら、気軽に。</p>
 
