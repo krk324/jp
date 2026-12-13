@@ -600,12 +600,20 @@
       current = -1;
     return (t, paused) => {
       const target = innerHeight * (innerWidth <= 800 ? 0.63 : 0.53);
-      const index = chapters.reduce((n, e, i) => (e.getBoundingClientRect().top <= target ? i : n), 0);
+      // Carry the ink through the space between chapters in both scroll directions.
+      const span = innerHeight * (innerWidth <= 800 ? 0.13 : 0.21);
+      let journey = 0;
+      for (let i = 1; i < chapters.length; i++) {
+        const u = clamp(0.5 + (target - chapters[i].getBoundingClientRect().top) / (2 * span));
+        journey += u * u * (3 - 2 * u);
+      }
+      const index = Math.round(journey);
       if (index !== current) {
         label.textContent = '0' + (index + 1);
         current = index;
       }
-      phase = phase < 0 || paused || abs(phase - index) < 0.002 ? index : phase + (index - phase) * 0.109;
+      if (paused) phase = index;
+      else phase = phase < 0 || abs(phase - journey) < 0.002 ? journey : phase + (journey - phase) * 0.165;
       const { c, w, h } = draw();
       const scale = min(w / 489, h / 483);
       c.save();
@@ -907,5 +915,5 @@
       c.globalAlpha = 1;
     };
   }
-  window.walkScenes = { forest, journal, meadow, pond, interlude, keepsake, dusk };
+  window.walkScenes = { walker, forest, journal, meadow, pond, interlude, keepsake, dusk };
 })();

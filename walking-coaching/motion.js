@@ -30,11 +30,21 @@
   nav.addEventListener('focusout', (e) => {
     if (e.relatedTarget && !nav.contains(e.relatedTarget)) setMenu(false);
   });
+  const entrance = $('.approach-path');
+  const hero = $('.hero');
+  let contrastAt = 64;
+  let movingUntil = 0;
   function bar() {
-    nav.classList.toggle('solid', scrollY > 64);
+    movingUntil = performance.now() + 550;
+    nav.classList.toggle('solid', scrollY > contrastAt);
+  }
+  function measureEntrance() {
+    contrastAt = Math.max(64, (entrance.offsetHeight - hero.offsetHeight) * 0.79);
+    bar();
   }
   addEventListener('scroll', bar, { passive: true });
-  bar();
+  new ResizeObserver(measureEntrance).observe(entrance);
+  measureEntrance();
 
   // A short, optional soundscape. Filtered noise for wind and a pair of answering birds.
   const sound = $('.sound');
@@ -175,6 +185,7 @@
       const show = button.getAttribute('aria-pressed') !== 'true';
       questions.forEach((b) => b.setAttribute('aria-pressed', String(show && button === b)));
       answer.classList.toggle('open', show);
+      if (paused) requestPaint();
       const prompt = $('.answer p');
       prompt.replaceChildren();
       if (show)
@@ -216,6 +227,7 @@
     visible = (visible + delta + quotes.length) % quotes.length;
     quotes.forEach((article, i) => article.classList.toggle('active', visible === i));
     $('.turn span').textContent = '0' + (visible + 1) + ' / 03';
+    if (delta && paused) requestPaint();
     if (delta && !paused)
       quotes[visible].animate(
         [
@@ -241,7 +253,7 @@
       previous = 0;
       return;
     }
-    if (paused || !previous || now - previous >= 1000 / 32) {
+    if (paused || !previous || now - previous >= 1000 / (now < movingUntil ? 64 : 32)) {
       if (!paused && previous) time += Math.min(0.066, (now - previous) / 1000);
       previous = now;
       for (const node of active) {
@@ -272,10 +284,14 @@
     ['.botanical', 'meadow'],
     ['.inner-landscape', 'interlude'],
     ['.sunset', 'dusk'],
-    ['.stillness-image canvas', 'pond'],
+    ['.stillness-image canvas:not(.lake)', 'pond'],
+    ['.trail', 'trail'],
+    ['.constellation', 'constellation'],
+    ['.echo', 'echo'],
+    ['.morning', 'morning'],
   ]) {
     const el = $(selector);
-    if (!factories[name]) continue;
+    if (!el || !factories[name]) continue;
     try {
       painters.set(el, factories[name](el));
       observer.observe(el);
@@ -285,9 +301,16 @@
     }
   }
   function setPaused(value) {
+    // Preserve the reader's position below the sticky walk on pause and resume.
+    const before = entrance.offsetHeight;
+    const offset = scrollY;
+    const onPath = offset <= before - hero.offsetHeight;
     paused = value;
     previous = 0;
     root.classList.toggle('paused', paused);
+    const delta = entrance.offsetHeight - before;
+    if (delta && offset) scrollTo({ top: onPath ? 0 : Math.max(0, offset + delta), behavior: 'instant' });
+    measureEntrance();
     toggle.title = paused ? '動きを再生' : '動きを止める';
     toggle.setAttribute('aria-label', toggle.title);
     toggle.setAttribute('aria-pressed', String(paused));
@@ -306,7 +329,10 @@
   seasons.forEach((b, i) =>
     b.addEventListener('click', () => {
       seasons.forEach((btn) => btn.setAttribute('aria-pressed', String(b === btn)));
-      $('.hero').dataset.season = i;
+      hero.dataset.season = i;
+      // Frame the whole grove again when a season is chosen partway in.
+      if (!paused && scrollY > 0 && entrance.offsetHeight > hero.offsetHeight)
+        scrollTo({ top: 0, behavior: 'smooth' });
       requestPaint();
     })
   );

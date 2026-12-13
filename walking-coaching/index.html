@@ -11,8 +11,10 @@
     <link rel="preload" href="zen-walk.woff2?v=d9faa2fef0c0" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="design.css?v=de9275522394">
     <link rel="stylesheet" href="immersive.css?v=14b821857320">
-    <script src="scenery.js?v=9372cf2c09de" defer></script>
-    <script src="motion.js?v=026567438dd8" defer></script>
+    <link rel="stylesheet" href="path.css?v=4bdcc69bb1a2">
+    <script src="scenery.js?v=0905a11b405e" defer></script>
+    <script src="passage.js?v=84073a890020" defer></script>
+    <script src="motion.js?v=fe8105085761" defer></script>
   </head>
   <body id="top">
     <div class="paper-grain" aria-hidden="true"></div>
@@ -52,8 +54,12 @@
       <div class="progress" aria-hidden="true"></div>
     </header>
     <main id="main-content">
+      <div class="approach-path">
       <section class="hero" aria-labelledby="hero-title" data-season="1">
         <div class="forest" role="img" aria-label="銀白の粒子が木立と小径をかたちづくり、二つの人影が森の奥へ歩いていく。">
+          <canvas class="ridge" aria-hidden="true"></canvas>
+          <canvas class="depth" aria-hidden="true"></canvas>
+          <canvas class="drift" aria-hidden="true"></canvas>
           <canvas class="light" aria-hidden="true"></canvas>
           <canvas class="woodland" aria-hidden="true"></canvas>
         </div>
@@ -86,6 +92,7 @@
           </div>
         </div>
       </section>
+      </div>
       <div class="session-strip">
         <span>明治神宮 北参道口</span><span>朝7:00〜10:00開始</span><span>毎月4名・抽選</span
         ><a href="#details">実施条件を確認 ↗</a>
@@ -93,6 +100,7 @@
       <p class="credit">森の表現はイメージです。実際の会場写真ではありません。</p>
       <section id="concept" class="section split">
         <div>
+          <canvas class="trail" aria-hidden="true"></canvas>
 
           <div class="sectionnum">01 / CONCEPT</div>
           <h2>仕事のことも、<br>生き方のことも。</h2>
@@ -148,6 +156,7 @@
         </p>
       </section>
       <section class="dark" id="reflection">
+        <canvas class="constellation" aria-hidden="true"></canvas>
         <div class="wrap split">
           <div>
             <div class="sectionnum">For you</div>
@@ -245,6 +254,7 @@
       </section>
       <section class="stillness">
         <div class="stillness-image">
+          <canvas class="lake" aria-hidden="true"></canvas>
           <canvas aria-hidden="true"></canvas>
         </div>
         <div class="stillness-copy">
@@ -341,6 +351,7 @@
         </div>
       </section>
       <section class="section voices" id="voices">
+        <canvas class="echo" aria-hidden="true"></canvas>
         <div class="sectionnum">VOICES</div>
         <h2>これまでのコーチングの感想</h2>
         <div class="flow" aria-live="polite">
@@ -399,6 +410,7 @@
           <p class="small">
             収益を得るためではなく、良いご縁を増やすために。これまでの経験や学びを、出会う方との対話に活かしたいと思っています。現在は継続セッションを基本的に行わず、月4名限定・抽選制の、単発で完全無償の時間を提供しています。
           </p>
+          <canvas class="morning" aria-hidden="true"></canvas>
         </div>
         <div>
           <div class="terms">
