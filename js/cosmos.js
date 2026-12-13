@@ -419,15 +419,6 @@
         q.x += k*.47;
         return projectInk(q,.35,s*.44);
       }
-      if (scene == 14) {
-        // One continuous strand folds back through itself at the signature.
-        float k = a+.13*t;
-        float twist = .14*sin(3.*k+drift)+.023*f+.12*pow(w,6.)*f;
-        vec3 q = vec3(1.11*cos(k), .51*sin(k*2.)+twist, .33*sin(k));
-        q.yz = rot(.27*sin(.4*t)+s)*q.yz;
-        q.xy = rot(-.19+.23*s)*q.xy;
-        return vec3(q.xy, (.36+.42*seed.y)*(.68+.35*cos(k*3.+t*.28)));
-      }
       float h = fract(u+t*.063)*2.-1.;
       float r = (.045+.88*pow(abs(h),1.7))*(.68+.32*w);
       return projectInk(vec3(axis.x*r,h,axis.y*r)+.025*f,.35*cos(drift),drift);
@@ -646,7 +637,6 @@
     const portrait = compact.matches;
     const radius = portrait ? min(width*.389, height*.192) : min(width*.244,height*.314);
     const unit = !scene ? radius : scene === 8 ? width*.37
-      : scene === 14 ? min(width/2.88,height/1.87)
       : scene <= 3 || scene >= 9 ? min(width/2.72,height/2.46)
       : scene === 6 ? width*.398 : scene === 5 && width < height*1.18
         ? min(width/3.75,height/4.55) : min(width/5.1,height*.79);
@@ -656,7 +646,6 @@
     if (!scene) view.count = small.matches ? 55000 : budget;
     else if (scene === 6) view.count = 19000;
     else if (scene === 8) view.count = 16000;
-    else if (scene === 14) view.count = 13500;
     else if (scene <= 3 || scene >= 9) view.count = min(46000,max(8500,Math.round(unit*unit*1.56/(density*density))));
     else view.count = small.matches ? 31000 : 68000;
     view.radius = unit;
@@ -706,7 +695,6 @@
     }
     if (scene && drawInk === undefined) drawInk = renderer(plate,true,68000) || null;
     const render = scene ? drawInk : drawSky;
-    if (scene === 14 && !render) view.canvas.classList.add('no-ink');
     render?.(view,now,passage,animated ? verse : 0);
     view.dirty = false;
   }
@@ -757,7 +745,7 @@
     ? new ViewTimeline({subject, inset:[CSS.px(0),CSS.px(0)]}) : null;
   document.querySelectorAll('canvas[data-scene]').forEach(canvas => {
     const scene = Number(canvas.dataset.scene);
-    const subject = canvas.closest('.zone, .breath, .overture, .chapter, .prelude, .cluster, .footer');
+    const subject = canvas.closest('.zone, .breath, .overture, .chapter, .prelude, .cluster');
     const region = scene ? subject : hero;
     const view = {
       scene, canvas, subject, timeline:trackPage(subject), ctx:scene ? canvas.getContext('2d',{alpha:false}) : null,
@@ -806,17 +794,6 @@
       if (event.type === 'pointerdown') view.tap = [target[0],target[1],view.clock];
     }
     const release = () => view.target.fill(0);
-    if (scene === 14) {
-      // Respond to keyboard navigation as well as pointer movement through the links.
-      const resonate = event => {
-        if (!enabled() || !event.target.matches('a')) return;
-        const group = event.target.closest('.footer-group');
-        const groups = Array.from(subject.querySelectorAll('.footer-group'));
-        view.tap = [group ? (groups.indexOf(group)-1)*.81 : 0,0,view.clock];
-      };
-      region.addEventListener('focusin',resonate);
-      region.addEventListener('pointerover',resonate);
-    }
     region.addEventListener('pointermove',point,{passive:true});
     region.addEventListener('pointerdown',point,{passive:true});
     region.addEventListener('pointerleave',release);
@@ -848,7 +825,6 @@
     canvas.addEventListener('webglcontextrestored', () => {
       if (canvas === plate) {
         drawInk = undefined;
-        document.querySelector('.footer .ink-field')?.classList.remove('no-ink');
       }
       else {
         drawSky = undefined;
