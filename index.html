@@ -33,10 +33,10 @@
     }
   </script>
   <link rel="stylesheet" href="./css/tokens.css?v=f2fd10add2">
-  <link rel="stylesheet" href="./css/site.css?v=6ac034d1dd28">
+  <link rel="stylesheet" href="./css/site.css?v=9d8abd082627">
   <script defer src="./js/cosmos.js?v=777ffc1f7fef"></script>
   <script defer src="./js/oxherding.js?v=7363c7c4d7c3" fetchpriority="low"></script>
-  <script defer src="./js/site.js?v=7dabd254bb8d" onerror="document.documentElement.classList.remove('js-ready'); delete document.documentElement.dataset.motion"></script>
+  <script defer src="./js/site.js?v=8a1b5a270ea4" onerror="document.documentElement.classList.remove('js-ready'); delete document.documentElement.dataset.motion"></script>
 </head>
 
 <body>
@@ -50,7 +50,7 @@
     <a href="#zone-2" aria-label="二 真理を追う"><span>二</span><span class="nav-title">真理を追う</span></a>
     <a href="#zone-3" aria-label="三 また日常に"><span>三</span><span class="nav-title">また日常に</span></a>
     <a href="#practices" aria-label="営み 現在の実践"><span>営</span><span class="nav-title">現在の実践</span></a>
-    <a href="#contact" aria-label="縁 つながる"><span>縁</span><span class="nav-title">つながる</span></a>
+    <a href="#contact" aria-label="縁 つながる・散歩コーチング"><span>縁</span><span class="nav-title">つながる・散歩コーチング</span></a>
   </nav>
 
   <!-- 星の円相から、日常の墨の円相へ。 -->
@@ -70,11 +70,12 @@
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="hero-index" aria-label="目次">
           <span></span><span></span>
         </button>
-        <nav class="hero-index" id="hero-index" aria-label="ページ内リンク">
+        <nav class="hero-index" id="hero-index" aria-label="メインメニュー">
           <a href="#profile">プロフィール</a>
           <a href="#zone-1">人生物語</a>
           <a href="#practices">営み</a>
           <a href="#contact">つながる</a>
+          <a class="walk-nav" href="./walking-coaching/">散歩コーチング<span aria-hidden="true">→</span></a>
         </nav>
         <nav class="language" aria-label="言語">
           <span aria-current="page">JP</span><span aria-hidden="true">/</span>
@@ -710,9 +711,8 @@
                   <p>国際コーチング連盟認定コーチ（ACC）。累計クライアント数160人以上、累計セッション時間500時間以上（2026/3/15時点）。</p>
                   <p>過去のクライアント：シード〜シリーズB起業家 / 社会起業家 / 元外資系日本法人CEO / 学生起業家 / 元大手IT外資系PM / 大手外資系コンサルタント / スタートアップ役員 / 急成長スタートアップCMO / デザイン会社CEO / デザイン会社役員 / 大手外資系エンタメ企業マネージャー / 美容系会社CEO / メガベンチャー開発責任者 / メガベンチャー事業責任者 / フリーランス / プロコーチ / キャリアコンサルタント / お笑い芸人</p>
                 </div>
-                <a class="cta-card" href="https://kagakawa.com/jp/walking-coaching/" target="_blank"
-                  rel="noopener noreferrer">
-                  <span class="cta-title">散歩コーチング受付 <span class="cta-arrow" aria-hidden="true">→</span></span>
+                <a class="cta-card" href="./walking-coaching/">
+                  <span class="cta-title">瞑想散歩コーチングのご案内 <span class="cta-arrow" aria-hidden="true">→</span></span>
                   <span class="cta-sub">歩きながら、自分と向き合う120分。コーチングについて詳しく。</span>
                 </a>
               </div>
@@ -781,6 +781,30 @@
 
   <!-- ── FOOTER (縁) ── -->
   <footer class="footer" id="contact" aria-label="つながる">
+    <section class="walk-invite" aria-labelledby="walk-title">
+      <div class="walk-frame" aria-hidden="true">
+        <div class="walk-forest" data-season="1">
+          <canvas class="ridge"></canvas>
+          <canvas class="depth"></canvas>
+          <canvas class="drift"></canvas>
+          <canvas class="light"></canvas>
+          <canvas class="woodland"></canvas>
+        </div>
+      </div>
+      <div class="walk-copy">
+        <p class="walk-label">瞑想散歩コーチング</p>
+        <h2 id="walk-title">一緒に歩きませんか。</h2>
+        <p class="walk-description">仕事のことも、生き方のことも。<br>朝の森で、ゆっくり話しましょう。</p>
+        <p class="walk-terms"><span>一対一・120分</span><span>無料</span><span>月4名・抽選制</span></p>
+        <a class="walk-link" href="./walking-coaching/">
+          <span class="sr-only">瞑想散歩コーチングの</span>詳細・お申し込みへ
+          <svg width="38" height="14" viewBox="0 0 38 14" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M1 7h35l-7-5"/>
+          </svg>
+        </a>
+      </div>
+    </section>
+
     <figure class="ox-scroll" aria-label="十牛図" hidden>
       <span class="ox-title" aria-hidden="true">十牛図</span>
       <canvas width="560" height="356" role="img" aria-label="牛を探し、牛の背に乗って帰り、やがて人と出会うまでを描く十牛図。"></canvas>
@@ -841,8 +865,6 @@
           rel="noopener noreferrer">Facebook</a>
         <a class="footer-link" href="https://www.messenger.com/t/kagakawa" target="_blank"
           rel="noopener noreferrer">Messenger</a>
-        <a class="footer-link" href="https://kagakawa.com/jp/walking-coaching/" target="_blank"
-          rel="noopener noreferrer">散歩コーチング受付</a>
         <a class="footer-link" href="https://note.com/futurehuman/n/n4a0d86b4c42c" target="_blank"
           rel="noopener noreferrer">自己紹介 note</a>
       </div>
@@ -851,6 +873,7 @@
     <p class="footer-sign">
       <span lang="en">KAGAYAKI KAWABATA</span>
       <img class="hanko" src="./kagakawa-hanko.png" width="40" height="40" alt="落款" loading="lazy" decoding="async">
+      <a class="walk-return" href="./walking-coaching/">散歩コーチングの詳細・お申し込み <span aria-hidden="true">→</span></a>
     </p>
 
     <nav class="footer-foot" aria-label="Language">

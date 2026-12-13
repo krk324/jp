@@ -17,6 +17,14 @@
   let reading = -1;
   let heroHeight, scrollRange, offsets, labelOffsets, nightStart, nightEnd;
 
+  // Keep the browser's initial #contact jump in sync with the expanded stories.
+  if (location.hash === '#contact') {
+    root.classList.add('entering-contact');
+    window.addEventListener('pageshow', () => {
+      root.classList.remove('entering-contact');
+    }, { once: true });
+  }
+
   // Each fragment is independently readable, including with scripting disabled.
   document.querySelectorAll('.fragment-toggle').forEach(button => {
     const detail = document.getElementById(button.getAttribute('aria-controls'));
@@ -241,6 +249,50 @@
       root.classList.add('past-intro');
       document.querySelectorAll('.is-visible').forEach(el => el.classList.remove('is-visible'));
     }
+  }
+
+  // Only load the walking page's forest when the invitation is close to view.
+  // The link and session details remain available without canvas or scripting.
+  const invitation = document.querySelector('.walk-invite');
+  if (invitation && !('IntersectionObserver' in window)) invitation.classList.add('no-forest');
+  if (invitation && 'IntersectionObserver' in window) {
+    const forest = invitation.querySelector('.walk-forest');
+    let paint, inView = false, frame = 0, last = 0, time = 0;
+    function render(now) {
+      frame = 0;
+      if (!inView || document.hidden || !paint) return;
+      if (!moving || !last || now - last >= 40) {
+        if (moving && last) time += Math.min(0.08, (now - last) / 1000);
+        paint(time, !moving);
+        last = now;
+        if (!invitation.classList.contains('has-forest')) invitation.classList.add('has-forest');
+      }
+      if (moving) frame = requestAnimationFrame(render);
+    }
+    function refresh() {
+      last = 0;
+      if (!frame && paint && inView && !document.hidden) frame = requestAnimationFrame(render);
+    }
+    const load = new IntersectionObserver(async ([entry]) => {
+      if (!entry.isIntersecting) return;
+      load.disconnect();
+      try {
+        await import('../walking-coaching/scenery.js?v=0905a11b405e');
+        await import('../walking-coaching/passage.js?v=84073a890020');
+        paint = window.walkScenes.forest(forest);
+      } catch {
+        invitation.classList.add('no-forest');
+        return;
+      }
+      new IntersectionObserver(([view]) => {
+        inView = view.isIntersecting;
+        refresh();
+      }).observe(invitation);
+      if ('ResizeObserver' in window) new ResizeObserver(refresh).observe(forest);
+      new MutationObserver(refresh).observe(root, { attributeFilter: ['data-motion'] });
+      document.addEventListener('visibilitychange', refresh);
+    }, { rootMargin: '480px 0px' });
+    load.observe(invitation);
   }
 
   control.addEventListener('click', () => setMotion(!moving));
