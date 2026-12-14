@@ -115,6 +115,49 @@
     return data;
   }
 
+  // Sample the same local photograph that will take over from the points.
+  // A low-discrepancy sequence keeps every prefix useful on smaller screens.
+  function portraitPoints(photo, count) {
+    const n = 400, tile = document.createElement('canvas');
+    tile.width = tile.height = n;
+    const ctx = tile.getContext('2d');
+    ctx.drawImage(photo, 0, 0, n, n);
+    const pixels = ctx.getImageData(0, 0, n, n).data;
+    const tone = new Float32Array(n*n);
+    const subject = new Float32Array(n*n);
+    for (let i=0; i<tone.length; i++) {
+      const r = pixels[4*i], g = pixels[4*i+1], b = pixels[4*i+2];
+      const luma = .213*r + .715*g + .072*b;
+      tone[i] = (216-luma)/195;
+      // Warm skin and dark ink both stand out against the neutral backdrop.
+      subject[i] = clamp(max((163-luma)/52, (r-b-13)/25));
+    }
+    const points = new Float32Array(count*4);
+    let state = 7193;
+    const random = () => ((state = (Math.imul(1664525,state)+1013904223) >>> 0) / 4294967296);
+    for (let i=0, k=1; i<count; k++) {
+      if (k > count*10) return null;
+      const x = (k*.754877666 + random()*.002) % 1;
+      const y = (k*.569840291 + random()*.002) % 1;
+      const r = (x-.5)**2 + (y-.5)**2;
+      if (r > .25) continue;
+      const j = Math.floor(x*n) + Math.floor(y*n)*n;
+      const body = subject[j];
+      // Leave a little residual stardust in the paper around the silhouette.
+      if (random() > .046 + .954*body) continue;
+      const local = j > 5*n && j < n*n-5*n && x>.013 && x<.987 ?
+        (tone[j-5]+tone[j+5]+tone[j-5*n]+tone[j+5*n])*.25 : tone[j];
+      const contour = max(0,body - subject[j+3]);
+      const ink = clamp(tone[j] + 1.65*(tone[j]-local) + .50*contour);
+      points[4*i] = x-.5;
+      points[4*i+1] = y-.5;
+      points[4*i+2] = body > .1 ? .10 + .9*ink : .22;
+      points[4*i+3] = body;
+      i++;
+    }
+    return points;
+  }
+
   const common = `#version 300 es
     precision highp float;
     layout(location=0) in vec4 source;
@@ -122,6 +165,7 @@
     uniform vec2 frame, origin;
     uniform float unit, scale, time, passage, verse;
     uniform vec3 cursor, tap;
+    float touch = 1.;
     out float intensity, hue, soft;
     const float tau = 6.2831853;
     mat2 rot(float a) {
@@ -132,11 +176,11 @@
     // A physical perspective projection followed by interaction in screen space.
     void emitPoint(vec2 pos, float size, float alpha, float blur) {
       vec2 d = pos - cursor.xy;
-      float reach = exp(-dot(d,d)*6.6)*cursor.z;
+      float reach = exp(-dot(d,d)*6.6)*cursor.z*touch;
       pos += reach * (vec2(-d.y,d.x)*.78 + d*.32);
       vec2 hit = pos - tap.xy;
       float dist = length(hit);
-      float pulse = exp(-sq((dist - tap.z * 1.32)*6.)) * (1.-smoothstep(.0,2.25,tap.z));
+      float pulse = exp(-sq((dist - tap.z * 1.32)*6.)) * (1.-smoothstep(.0,2.25,tap.z))*touch;
       pos += hit / max(.001,dist) * pulse * .21;
       vec2 uv = origin + pos * unit / frame;
       gl_Position = vec4((uv-.5) * vec2(2.,-2.),0.,1.);
@@ -148,7 +192,45 @@
   `;
 
   const sky = common + `
+    layout(location=2) in vec4 portrait;
+    // Pixel centre, diameter and scroll progress of the photographic plate.
+    uniform vec4 plate;
+    uniform float spacing;
+
+    void develop(vec2 field, float size, float light, float mist) {
+      float f = plate.w;
+      vec2 xy = portrait.xy;
+      float ink = portrait.z, body = portrait.w;
+      float phase = tau*seed.z;
+      // The outline settles before the midtones. A few grains stay airborne.
+      float delay = .137*seed.y + .047*xy.y + .044*(1.-ink);
+      float settle = smoothstep(.325+delay,.558+delay,f);
+      float drift = 1.-smoothstep(.63,.90,f);
+      float spread = (1.-body)*(.032+.25*seed.y*seed.y) + .002*seed.x;
+      vec2 grain = vec2(sin(phase+time*.47),cos(phase+time*.38));
+      xy += grain*spread*drift;
+      vec2 dest = (plate.xy + xy*plate.z - origin*frame)/unit;
+      // Bow in depth as the stars curl out of the receding water.
+      vec2 path = field-dest;
+      float bend = 4.*settle*(1.-settle);
+      vec2 pos = dest + rot(bend*(.46+.39*seed.x)) * path*(1.-settle);
+      pos += bend*.26*vec2(cos(phase+xy.y*4.),sin(phase+time*.21));
+      float dotSize = spacing*(.69+.72*seed.x+.08*ink);
+      float shade = (.16+ink*.94)*(.58+.56*seed.z);
+      shade *= mix(.68,1.,body);
+      float solid = smoothstep(.12,1.,settle);
+      size = mix(size, dotSize/scale,solid);
+      light = mix(light,shade,solid);
+      touch = 1.-smoothstep(.43,.71,f);
+      emitPoint(pos,size,light,mist*(1.-solid));
+      hue = mix(hue,.5,settle);
+    }
+
     void main() {
+      if (plate.w >= .77) {
+        develop(vec2(0.),1.,1.,0.);
+        return;
+      }
       float t = time, f = passage;
       float yaw = smoothstep(.0,.62,f);
       float open = smoothstep(.17,.72,f);
@@ -240,9 +322,9 @@
       size = mix(size*clamp(zoom,.55,2.42),.96 + depth*1.42 + .74*seed.z,field);
       light *= .39 + .59*wave + grain*.66;
       light *= mix(.8,1.,1.-start);
-      float portrait = step(.55,origin.y);
+      float upright = step(.55,origin.y);
       vec2 screen = origin + pos*unit/frame;
-      float typeMask = mix(smoothstep(.14,.49,screen.x),smoothstep(.29,.51,screen.y),portrait);
+      float typeMask = mix(smoothstep(.14,.49,screen.x),smoothstep(.29,.51,screen.y),upright);
       light *= mix(.18+.82*typeMask,1.,yaw);
       light *= .38+.62*smoothstep(.05,.16,screen.y);
       // A tap releases an echo below the figure, even in empty space.
@@ -252,7 +334,8 @@
         float echo = abs(length(vec2(pos.x-tap.x, (pos.y-1.14)*3.5))-r);
         light *= 1. + 5.*exp(-sq(echo*12.))*(1.-smoothstep(.0,2.4,age));
       }
-      emitPoint(pos,size,light,mist*(1.-field));
+      if (plate.w > .30) develop(pos, size, light, mist*(1.-field));
+      else emitPoint(pos,size,light,mist*(1.-field));
     }
   `;
 
@@ -545,7 +628,7 @@
       return null;
     }
     const uniforms = {};
-    for (const name of ['scene','frame','origin','unit','scale','time','passage','verse','cursor','tap','stage','turn']) {
+    for (const name of ['scene','frame','origin','unit','scale','time','passage','verse','cursor','tap','stage','turn','plate','spacing']) {
       uniforms[name] = gl.getUniformLocation(program,name);
     }
     return { program, uniforms };
@@ -568,9 +651,10 @@
       gl.enableVertexAttribArray(n);
       gl.vertexAttribPointer(n,4,gl.FLOAT,false,32,16*n);
     }
+    let loaded = false;
     return (view, now, passage, focus) => {
       const {width, height, pose, scene, pointer, tap, ctx} = view;
-      if (gl.isContextLost()) return;
+      if (gl.isContextLost() || view.plate?.[3] >= .99) return;
       if (canvas.width < width || canvas.height < height || !isInk) {
         if (canvas.width !== width) canvas.width = isInk ? max(canvas.width,width) : width;
         if (canvas.height !== height) canvas.height = isInk ? max(canvas.height,height) : height;
@@ -588,7 +672,20 @@
       gl.uniform1f(u.scale,pose[3]);
       gl.uniform1f(u.time,now);
       gl.uniform1f(u.passage,passage);
-      if (!scene) gl.uniform1f(u.verse,focus);
+      if (!scene) {
+        if (portrait && !loaded) {
+          gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+          gl.bufferData(gl.ARRAY_BUFFER,portrait,gl.STATIC_DRAW);
+          gl.enableVertexAttribArray(2);
+          gl.vertexAttribPointer(2,4,gl.FLOAT,false,0,0);
+          loaded = true;
+        }
+        gl.uniform1f(u.verse,focus);
+        if (view.plate) {
+          gl.uniform4fv(u.plate,view.plate);
+          gl.uniform1f(u.spacing,view.plate[2]*1.22/sqrt(view.count));
+        } else gl.uniform4f(u.plate,0,0,0,0);
+      }
       gl.uniform3fv(u.cursor,pointer);
       gl.uniform3f(u.tap,tap[0],tap[1],now-tap[2]);
       gl.drawArrays(gl.POINTS,0,view.count);
@@ -626,6 +723,57 @@
     }, {threshold:Array.from({length:161},(_,i) => i/160)}).observe(track);
   }
 
+  const photo = document.querySelector('.portrait img');
+  const profile = photo?.closest('.prelude');
+  let portrait, registered = false;
+  const smooth = (lo,hi,x) => {
+    const t = clamp((x-lo)/(hi-lo));
+    return t*t*(3-2*t);
+  };
+  function setPlate(active) {
+    if (registered === active) return;
+    registered = active;
+    cover.classList.toggle('with-portrait',active);
+    measure();
+  }
+  // Do not suppress the original photograph until its pixels and WebGL
+  // are both available. The two sections keep the same total height.
+  if (photo?.decode && profile && CSS.supports('height: 100svh')) {
+    photo.decode().then(() => {
+      portrait = portraitPoints(photo,budget);
+      if (portrait && drawSky) setPlate(true);
+    }).catch(() => { /* Keep the ordinary photograph on decode or CORS failure. */ });
+  }
+
+  function compose(view, progress) {
+    if (view.lastPassage === progress && view.plate) return;
+    const w = view.width, h = view.height;
+    const dawn = smooth(.415,.655,progress);
+    const land = smooth(.745,.966,progress);
+    const print = smooth(.864,.989,progress);
+    const text = smooth(.857,.968,progress);
+    const diameter = min(w*.925,h*.79);
+    const final = view.print;
+    const remaining = (1-progress)*view.run;
+    const targetY = max(remaining + final.y, final.sticky);
+    const d = diameter + (final.size-diameter)*land;
+    const x = w*.5 + (final.x-w*.5)*land;
+    const y = h*.5 + (targetY-h*.5)*land;
+    view.plate = [x,y,d,progress];
+    // Blend onto the real <img> at the exact position of the point cloud.
+    view.lastPassage = progress;
+    hero.style.setProperty('--dawn', (1-dawn)*100+'%');
+    hero.style.setProperty('--night-left',1-dawn);
+    hero.style.setProperty('--exposure',dawn ? 'difference' : 'screen');
+    hero.style.setProperty('--grains',1-print);
+    profile.style.setProperty('--print',text ? min(1,print/text) : 0);
+    profile.style.setProperty('--controls',text ? 'auto' : 'none');
+    profile.style.setProperty('--byline',text);
+    const k = d/final.size;
+    photo.parentElement.style.setProperty('--register', print > 0 && print < 1 ?
+      'translate('+(x-final.x)/view.density+'px,'+(y-targetY)/view.density+'px) scale('+k+')' : 'none');
+  }
+
   function resize(view) {
     const {canvas,scene} = view;
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -649,6 +797,21 @@
     else if (scene <= 3 || scene >= 9) view.count = min(46000,max(8500,Math.round(unit*unit*1.56/(density*density))));
     else view.count = small.matches ? 31000 : 68000;
     view.radius = unit;
+    if (!scene && registered) {
+      const box = photo.parentElement;
+      const cssWidth = box.offsetWidth;
+      const column = box.parentElement.getBoundingClientRect();
+      view.density = density;
+      view.run = max(1,cover.offsetHeight-h)*density;
+      view.scrollStart = scrollY + cover.getBoundingClientRect().top;
+      view.print = {
+        size: cssWidth*density,
+        sticky: ((parseFloat(getComputedStyle(box.parentElement).top)||0)+cssWidth/2)*density,
+        x: (column.left+column.width/2)*density,
+        y: (profile.getBoundingClientRect().top-cover.getBoundingClientRect().bottom+h+cssWidth/2)*density
+      };
+      view.lastPassage = null;
+    }
     view.start = innerHeight / (innerHeight + view.subject.offsetHeight);
     view.dirty = true;
   }
@@ -665,6 +828,11 @@
       passage = scene ? progress : clamp((progress - start) / max(.02,1 - 2*start));
     }
     if (!scene) {
+      if (registered && animated) {
+        const f = clamp((scrollY-view.scrollStart)*view.density/view.run);
+        compose(view,f);
+        passage = min(1,f*1.82);
+      } else view.plate = null;
       const k = clamp((passage-.107)*2.18);
       const shift = k*k*(3-2*k);
       pose[0] = home[0] + (.5-home[0])*shift;
@@ -692,6 +860,7 @@
       drawSky = renderer(view.canvas,false,budget) || null;
       cover.classList.toggle('no-depth', !drawSky);
       if (!drawSky) cover.classList.remove('tracked');
+      else if (portrait) setPlate(true);
     }
     if (scene && drawInk === undefined) drawInk = renderer(plate,true,68000) || null;
     const render = scene ? drawInk : drawSky;
@@ -729,7 +898,10 @@
       const view = views.get(entry.target);
       view.visible = entry.isIntersecting;
       view.dirty = true;
-      if (!view.scene) hero.classList.toggle('in-view',view.visible);
+      if (!view.scene) {
+        hero.classList.toggle('in-view',view.visible);
+        if (registered && !view.visible && entry.boundingClientRect.top < 0) compose(view,1);
+      }
       if (!view.visible) {
         view.target.fill(0); view.pointer.fill(0); view.tap[2] = -10; view.blend = 1;
         if (!view.scene) verse = 0;
@@ -819,6 +991,7 @@
         drawSky = null;
         canvas.classList.remove('ready');
         cover.classList.add('no-depth');
+        setPlate(false);
         cover.classList.remove('tracked');
       }
     });

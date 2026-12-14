@@ -11,7 +11,6 @@
   const links = Array.from(index.querySelectorAll('a'));
   const chapters = links.map(link => document.querySelector(link.hash));
   const practices = document.getElementById('practices');
-  const cover = document.querySelector('.overture');
   let moving = !reduced.matches;
   let scrollFrame = 0;
   let reading = -1;
@@ -217,7 +216,8 @@
     labelOffsets = labels.map(label => label.offsetTop + (label.offsetHeight - index.offsetHeight) / 2);
     nightStart = practices.getBoundingClientRect().top + scrollY;
     nightEnd = nightStart + practices.offsetHeight;
-    heroHeight = cover.offsetHeight;
+    // The portrait overlaps the last viewport of the sky.
+    heroHeight = offsets[0] - parseFloat(getComputedStyle(chapters[0]).marginTop);
     scrollRange = Math.max(0, root.scrollHeight - innerHeight);
     scheduleUpdate();
   }

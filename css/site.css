@@ -339,6 +339,42 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   .chapter-nav a.on-night[aria-current] { color: #fff; }
 }
 
+/* 星から墨へ。The last viewport of the cover and the first of the
+   profile share one sheet of paper. Their combined length is unchanged. */
+@media screen {
+  [data-motion="on"] .overture.with-portrait {
+    height: 342vh;
+    height: calc(max(242svh, 1190px) + 100svh);
+    margin-bottom: -100vh; margin-bottom: -100svh;
+  }
+  [data-motion="on"] .with-portrait .hero {
+    height: 100vh; height: 100svh; min-height: 0; position: sticky; top: 0; animation: none;
+  }
+  [data-motion="on"] .with-portrait .hero::after { display: none; }
+  [data-motion="on"] .with-portrait .sky::before {
+    content: ''; position: absolute; inset: -50% 0 0;
+    background: linear-gradient(transparent, var(--paper) 32%);
+    transform: translateY(var(--dawn,100%));
+  }
+  [data-motion="on"] .with-portrait .scene::after { opacity: var(--night-left,1); }
+  [data-motion="on"] .with-portrait .stardust {
+    mix-blend-mode: var(--exposure,screen); opacity: var(--grains,1);
+  }
+  [data-motion="on"] .with-portrait + .prelude {
+    position: relative; opacity: var(--byline,1); pointer-events: var(--controls,auto);
+  }
+  [data-motion="on"] .with-portrait + .prelude:has(:focus-visible) {
+    opacity: 1; pointer-events: auto;
+  }
+  [data-motion="on"] .with-portrait + .prelude .portrait {
+    opacity: var(--print,1); transform: var(--register,none);
+  }
+  [data-motion="on"] .with-portrait + .prelude .portrait img { animation: none; }
+  @media (max-width: 760px) {
+    .prelude { overflow-x: clip; overflow-clip-margin: var(--edge); }
+  }
+}
+
 /* 序 */
 .spread, .zone, .chapter, .cluster, .appendix, .footer {
   width: var(--page); margin-inline: auto;
@@ -866,6 +902,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 }
 @media (max-width: 1080px) {
   :root { --page: 80%; }
+  .overview-title { font-size: min(2.32vw, 22px); }
   .hero-index { gap: 22px; }
   .hero-index a { font-size: 12px; letter-spacing: .08em; }
   .language { margin-left: 30px; font-size: 12px; }
@@ -938,7 +975,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   .name-social { gap: 0 clamp(10px, 15vw - 38px, 18px); }
   .name-company { font-size: 11px; }
   .profile-heading, .footer-kicker { margin-bottom: 24px; }
-  .overview-title { font-size: clamp(16px, 5.1vw, 25px); letter-spacing: .035em; }
+  .overview-title { font-size: clamp(15.5px, 4.94vw, 25px); letter-spacing: .035em; }
   .overview-body, .frag-body { font-size: 14px; letter-spacing: .025em; }
   .stories { width: 100%; }
   .fragment-toggle { gap: 14px; padding-block: 24px; }
@@ -995,11 +1032,18 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   .byline { text-align: center; }
   .name-social { justify-content: center; }
   .portrait {
-    mix-blend-mode: multiply; position: relative; margin-inline: auto; overflow: visible;
+    position: relative; margin-inline: auto; overflow: visible;
     width: min(80%, 34svh, 320px); isolation: isolate;
   }
   .portrait img { position: relative; border-radius: 50%; }
-  .portrait .ink-field { inset: -30%; width: 160%; height: 160%; z-index: -1; }
+  .portrait::before {
+    content: ''; position: absolute; inset: -30%; z-index: -2;
+    background: var(--paper); pointer-events: none;
+  }
+  .portrait .ink-field {
+    inset: -30%; width: 160%; height: 160%; z-index: -1;
+    mask-image: radial-gradient(circle, black 47%, transparent 70%);
+  }
   .name-block { position: relative; margin-top: 46px; }
   .overview-body { line-height: 2.25; color: var(--subtle); }
   .profile-overview { border: 0; }
