@@ -3,7 +3,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('zen-walk.woff2?v=d9faa2fef0c0') format('woff2');
+  src: url('zen-walk.woff2?v=dee9bde6a649') format('woff2');
 }
 :root {
   --ink: #1b1b1b;
@@ -107,8 +107,7 @@ h2,
 h3,
 .profile-name,
 .brand,
-.voice-quote,
-.answer p {
+.voice-quote {
   font-family: var(--serif);
   font-weight: 400;
   font-feature-settings: 'palt';
@@ -252,101 +251,6 @@ main > .credit {
 }
 .session-strip a {
   border-bottom: 1px solid #fffb;
-}
-.dark {
-  background: #0d0e10;
-  color: #f8f7f4;
-  position: relative;
-  isolation: isolate;
-  padding-block: var(--space);
-  overflow: hidden;
-}
-.dark::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(ellipse 62% 100% at 23% 120%, #253b32, transparent);
-}
-.dark .sectionnum,
-.pick {
-  color: #c9c8c4;
-}
-.pick {
-  margin-top: 32px;
-}
-.list {
-  list-style: none;
-  padding: 0;
-  border-top: 1px solid #fff4;
-}
-.list button {
-  padding-block: 1.5em;
-  font-family: var(--serif);
-  width: 100%;
-  border-bottom: 1px solid #fff4;
-  display: flex;
-  gap: 1em;
-  align-items: center;
-  text-align: left;
-  text-wrap: pretty;
-  line-height: 1.8;
-  font-size: 15px;
-  transition: color 0.4s;
-}
-.list button::after {
-  content: '＋';
-  margin-left: auto;
-  flex-shrink: 0;
-}
-.list button[aria-pressed='true'] {
-  color: #fff;
-  border-color: #fffc;
-}
-.list button[aria-pressed='true']::after {
-  content: '−';
-}
-.answer {
-  grid-column: 1/-1;
-  text-align: center;
-  padding-top: 64px;
-}
-.answer:not(.open) {
-  display: none;
-}
-.answer > span,
-.response-actions {
-  font-size: 13px;
-  color: #d2d1cf;
-}
-.answer p {
-  color: #faf9f6;
-  font-size: clamp(22px, 2vw, 32px);
-  max-width: 30em;
-  margin: 24px auto;
-  text-wrap: balance;
-  word-break: auto-phrase;
-}
-.answer p span {
-  display: inline-block;
-}
-.response-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 22px 42px;
-  align-items: center;
-  justify-content: center;
-  margin-top: 34px;
-}
-.response-actions > * {
-  border-bottom: 1px solid;
-  padding-block: 8px;
-}
-.response-actions > :hover {
-  color: white;
-}
-#reflection .split {
-  row-gap: 0;
 }
 .story,
 #podcast,
@@ -609,9 +513,6 @@ footer a + a {
   .nav-cta:hover .icon {
     transform: translate(3px, -3px);
   }
-  .list button:hover {
-    color: #ffffff;
-  }
   .turn button:hover {
     color: white;
     background: var(--ink);
@@ -646,9 +547,6 @@ footer a + a {
     gap: 3vw;
     font-size: 13px;
   }
-  .list button {
-    font-size: 14px;
-  }
 }
 @media (max-width: 800px) {
   :root {
@@ -658,9 +556,6 @@ footer a + a {
   .split,
   .faq {
     display: block;
-  }
-  .list button {
-    text-wrap: balance;
   }
   .split > :first-child,
   .faq h2 {

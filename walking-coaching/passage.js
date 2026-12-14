@@ -799,70 +799,329 @@
     };
   };
 
-  // One cloud of grains answers five questions. A selection gradually
-  // changes the orbit and its axis rather than swapping between icons.
+  // A single moon over five paths. Mist and mountains are painted once per
+  // size. Only the moon, wind, glints on the water and letter grains move.
   art.constellation = function (node) {
-    const draw = paper(node),
-      section = node.parentElement;
-    const buttons = [...section.querySelectorAll('.list button')];
+    const section = node.parentElement;
+    const draw = paper(node);
     const look = pointer(section);
-    const answer = section.querySelector('.answer p');
+    const stars = random(731);
+    const motes = Array.from({ length: 215 }, () => [stars(), stars(), stars() ** 3, tau * stars()]);
+    const water = Array.from({ length: 1150 }, () => [stars(), stars() - stars(), stars(), tau * stars()]);
+    const moon = Array.from({ length: 6200 }, () => {
+      const a = stars() * tau;
+      const r = stars() ** 0.52;
+      const x = cos(a) * r,
+        y = sin(a) * r;
+      const k = stars();
+      return [x, y, Math.sqrt(1 - r * r), k, stars() ** 3, cos(k * 21), sin(k * 21)];
+    });
+    const anchor = [...section.querySelectorAll('.moon-space')];
+    const page = section.querySelector('.reading');
+    const heading = section.querySelector('h3');
+    const ink = section.querySelector('.ink');
+    const brush = ink.getContext('2d');
+    let hills, width, height, marks;
     let hover = -1,
-      value = 0,
-      open = 0;
-    for (const [i, el] of buttons.entries()) {
-      el.addEventListener('pointerenter', () => (hover = i + 1));
-      el.addEventListener('pointerleave', () => (hover = -1));
-      el.addEventListener('focus', () => (hover = i + 1));
-      el.addEventListener('blur', () => (hover = -1));
-      el.addEventListener('click', () => (hover = -1));
+      chosen = -1,
+      open = 0,
+      light = 0.55;
+    let grains = [],
+      started = -10,
+      pulse = -10,
+      updated = false;
+    const buttons = [...section.querySelectorAll('.list button')];
+    for (const [i, button] of buttons.entries()) {
+      button.addEventListener('pointerenter', () => (hover = i));
+      button.addEventListener('pointerleave', () => (hover = -1));
+      button.addEventListener('focus', () => (hover = i));
+      button.addEventListener('blur', () => (hover = -1));
     }
-    const r = random(5907);
-    const dust = Array.from({ length: 4400 }, () => [tau * r(), r(), r() - 0.5, r() ** 3]);
+    section.addEventListener('inquiry', () => {
+      updated = true;
+      started = performance.now();
+    });
+
+    function landscape(w, h) {
+      const r = random(312);
+      const layer = document.createElement('canvas');
+      layer.width = Math.round(w * min(devicePixelRatio, 1.5));
+      layer.height = Math.round(h * min(devicePixelRatio, 1.5));
+      const c = layer.getContext('2d');
+      c.scale(layer.width / w, layer.height / h);
+      // Distant ink washes, then broken cedar silhouettes on the near shores.
+      const shore = 0.817 * h;
+      const gap = w > 800 ? 0.26 : 0.67;
+      for (let j = 0; j < 6; j++) {
+        const depth = j / 5;
+        const color = ['#728779', '#506e60', '#3d594f', '#28453e', '#132d28', '#081b18'][j];
+        const ridge = (x) => {
+          const u = x / w;
+          const k = Math.abs(u - gap);
+          const folds =
+            0.044 * sin(12 * u + j * 1.5) +
+            0.027 * sin(21 * u + j) +
+            0.009 * cos(59 * u + j * 41) +
+            0.004 * cos(144 * u + j * 3) +
+            0.0027 * sin(u * 387);
+          return (
+            shore - h * max(0, (0.14 - depth * 0.19 + k * 0.36 + folds) * (0.33 + 0.67 * smooth(0, 0.28, k)))
+          );
+        };
+        const wash = c.createLinearGradient(0, shore - h * 0.23, 0, shore + 10);
+        wash.addColorStop(0, color);
+        wash.addColorStop(1, j < 4 ? '#91ac96' : color);
+        c.fillStyle = wash;
+        c.globalAlpha = 0.3 + 0.7 * depth;
+        c.beginPath();
+        c.moveTo(0, shore);
+        for (let x = 0; x <= w; x++) c.lineTo(x, ridge(x) - r() * 2);
+        c.lineTo(w, shore);
+        c.fill();
+        c.fillStyle = color;
+        for (let i = 0; i < w * 1.2; i++) {
+          const x = r() * w,
+            y = ridge(x);
+          const tall = (1 + 33 * depth ** 5 * r() ** 3) * min(1, (shore - y) / 36);
+          c.globalAlpha = r() * (0.28 + 0.72 * depth);
+          c.fillRect(x, y - tall, 1, tall + 1);
+          if (tall > 5) {
+            for (let k = 0; k < 9; k++) {
+              const d = r();
+              const b = d * tall * 0.14;
+              c.fillRect(x - b * r(), y - tall * (1 - d), b * 1.2, 1.8);
+            }
+          }
+        }
+      }
+      c.globalAlpha = 1;
+      const fade = c.createLinearGradient(0, shore, 0, h);
+      fade.addColorStop(0, '#416556');
+      fade.addColorStop(0.16, '#203f37');
+      fade.addColorStop(1, '#071412');
+      c.fillStyle = fade;
+      c.fillRect(0, shore, w, h - shore);
+      for (let i = 0; i < w * 4; i++) {
+        c.fillStyle = i % 2 ? '#aec2ae' : '#081412';
+        c.globalAlpha = r() * 0.11;
+        c.fillRect(w * r(), shore + (h - shore) * r() ** 1.6, 1 + 45 * r(), r() + 0.4);
+      }
+      // Thin the wash behind the list, leaving the valley in moonlight.
+      const veil = c.createLinearGradient(0, 0, w, 0);
+      veil.addColorStop(0, '#ffffffbf');
+      veil.addColorStop(0.29, '#ffffffff');
+      veil.addColorStop(0.57, '#ffffff33');
+      veil.addColorStop(1, '#ffffff6b');
+      c.globalAlpha = w <= 800 ? 0.34 : 0.85;
+      c.globalCompositeOperation = 'destination-in';
+      c.fillStyle = veil;
+      c.fillRect(0, 0, w, h);
+      return layer;
+    }
+
+    // Sample real glyphs once per question. Text remains selectable HTML.
+    function scatter() {
+      const style = getComputedStyle(heading);
+      const w = ink.clientWidth,
+        h = ink.clientHeight;
+      const size = parseFloat(style.fontSize),
+        line = parseFloat(style.lineHeight);
+      const lines = [...heading.children].map((el) => ({
+        text: el.textContent,
+        top: el.offsetTop,
+        height: el.offsetHeight,
+        lag: parseFloat(getComputedStyle(el).animationDelay) - 0.96,
+      }));
+      const stamp = document.createElement('canvas');
+      stamp.width = w;
+      stamp.height = Math.ceil(line);
+      const ctx = stamp.getContext('2d', { willReadFrequently: true });
+      ctx.font = size + 'px ' + style.fontFamily;
+      ctx.letterSpacing = style.letterSpacing;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const r = random(87);
+      grains = [];
+      const scale = min(2, devicePixelRatio);
+      ink.width = Math.round(scale * w);
+      ink.height = Math.round(scale * h);
+      brush.setTransform(scale, 0, 0, scale, 0, 0);
+      for (const { text, top, height, lag } of lines) {
+        ctx.clearRect(0, 0, w, line);
+        ctx.fillText(text, w / 2, line / 2);
+        const pixels = ctx.getImageData(0, 0, w, stamp.height).data;
+        const count = min(w, Math.ceil(ctx.measureText(text).width + 4));
+        if (height < line * 1.5) {
+          for (let v = 0; v < line; v++) {
+            for (let x = Math.floor((w - count) / 2); x < (w + count) / 2; x++) {
+              if (pixels[4 * (v * w + x) + 3] > 32 && r() < min(0.94, 19 / size)) {
+                grains.push([x, v + top + 36, r(), r() - 0.5, lag]);
+              }
+            }
+          }
+        }
+      }
+    }
+    function lettering(age) {
+      brush.clearRect(0, 0, ink.width, ink.height);
+      if (age > 2.75) {
+        grains = [];
+        return;
+      }
+      brush.fillStyle = '#ffe8af';
+      for (const [x, y, k, s, lag] of grains) {
+        const p = age - lag - k * 0.22;
+        if (p < 0 || p > 1.67) continue;
+        const free = 1 - smooth(0, 1.06, p);
+        const d = 0.66 + k * 1.23;
+        brush.globalAlpha = smooth(0.08, 0.66, p) * (1 - smooth(0.87, 1.67, p)) * (0.44 + 0.53 * k);
+        brush.fillRect(
+          x + free * (s * 162 + 55 * sin(5 * p + 7 * k)),
+          y - free * (52 + 67 * s) + 21 * s * sin(p * 6) * free,
+          d,
+          d
+        );
+      }
+    }
+    // The moon is anchored to the negative space left by the type.
+    function position(el) {
+      let x = el.offsetWidth / 2,
+        y = el.offsetHeight / 2;
+      const size = min(el.offsetHeight * 0.335, el.offsetWidth * 0.355, 144);
+      while (el && el !== section) {
+        x += el.offsetLeft;
+        y += el.offsetTop;
+        el = el.offsetParent;
+      }
+      return { x, y, size };
+    }
+    const placement = new ResizeObserver(() => {
+      marks = null;
+    });
+    for (const el of [section, ...anchor, page]) placement.observe(el);
     return (t, paused) => {
-      const picked = buttons.findIndex((button) => button.getAttribute('aria-pressed') === 'true') + 1;
-      const target = hover >= 0 ? hover : picked;
-      value = paused ? target : value + (target - value) * 0.065;
       const { c, w, h } = draw();
-      const { x, y } = look(t, paused);
+      if (!w || !h) return;
       const small = w <= 800;
-      // When a question opens, the orbit follows it into the reading area.
-      const showing = picked > 0 ? 1 : 0;
-      open = paused ? showing : open + (showing - open) * 0.089;
-      const size = min(w * (0.3 + 0.18 * open), small ? 202 : 288);
-      const origin = small ? 0.82 : 0.223;
-      const cx = w * (origin + (0.5 - origin) * open) + size * 0.26 * (x - 0.5);
-      const rest = small ? 168 : min(h * 0.59, 425);
-      const centre = showing
-        ? answer.getBoundingClientRect().top - section.getBoundingClientRect().top + answer.offsetHeight * 0.5
-        : rest;
-      const cy = rest + (centre - rest) * open + size * 0.28 * (y - 0.5);
-      bloom(c, cx, cy, size * 1.95, '#306c5452');
+      const choice = Number(section.dataset.choice ?? -1);
+      const reading = choice >= 0;
+      const deep = page.classList.contains('deepening');
+      const focus = reading ? choice : hover;
+      const phase = deep && reading ? 1 : focus < 0 ? 0.79 : 0.32 + focus * 0.17;
+      const target = reading ? 1 : 0;
+      if (updated || choice !== chosen) {
+        pulse = paused ? -10 : t;
+        if (reading && !paused && page.classList.contains('unfolding')) {
+          scatter();
+        } else {
+          grains = [];
+          brush.clearRect(0, 0, ink.width, ink.height);
+        }
+        chosen = choice;
+        updated = false;
+        marks = null;
+      }
+      if (grains.length && (paused || !page.classList.contains('unfolding'))) {
+        brush.clearRect(0, 0, ink.width, ink.height);
+        grains = [];
+      }
+      if (w !== width || h !== height) {
+        width = w;
+        height = h;
+        hills = landscape(w, h);
+        marks = null;
+      }
+      if (!marks) marks = anchor.map(position);
+      const [a, b] = marks;
+      open = paused ? target : open + (target - open) * 0.115;
+      light = paused ? phase : light + (phase - light) * 0.072;
+      const progress = smooth(0, 1, open);
+      const hand = look(t, paused);
+      const elapsed = paused ? 10 : t - pulse;
+      const swell = 1 + 0.026 * sin(t * 0.89) + 0.15 * sin(PI * sat(elapsed / 1.24));
+      const radius = (a.size + (b.size - a.size) * progress) * swell;
+      const x = a.x + (b.x - a.x) * progress + radius * (hand.x - 0.5) * 0.17;
+      const shore = h * 0.817;
+      const horizon = small ? a.y : min(a.y, shore - a.size * 0.91);
+      const y = horizon + (b.y - horizon) * progress + radius * (hand.y - 0.5) * 0.14;
       c.save();
-      c.translate(cx, cy);
-      c.fillStyle = '#d1efd7';
-      for (const [a, b, k, e] of dust) {
-        const theta = a + t * (0.086 + 0.018 * b),
-          s = value;
-        const f = theta * 2 + s * PI;
-        const tilt = 0.29 + 0.24 * sin(t * 0.31 + s);
-        const rad =
-          1 +
-          0.14 * cos(f + 0.54 * t) +
-          0.3 * sin((2 + Math.floor(b * 3)) * theta + s) * sin(s * 1.05) +
-          k * 0.063 +
-          e * 0.17;
-        const z = sin(theta) * cos(b * PI) * rad;
-        const scale = size / (1.34 + z * 0.37);
-        const u = cos(theta) * rad,
-          v = sin(theta) * rad;
-        const dx = u * scale,
-          dy = (v * (0.59 + 0.41 * sin(b * 8 + f + s)) + z * tilt) * scale;
-        c.globalAlpha =
-          (0.1 + e * 0.67) * (0.68 + 0.31 * sin(theta * 4 + t)) * (small ? 0.48 : 0.92) * (1 - 0.48 * open);
-        c.fillRect(dx, dy, e * 1.66 + 0.52, e * 1.66 + 0.52);
+      c.globalAlpha = 0.95 - 0.55 * progress;
+      c.drawImage(hills, 0, 0, w, h);
+      c.globalAlpha = 1;
+      bloom(c, x, y, radius * 3.9, '#a0b89637');
+      bloom(c, x, y, radius * 1.83, '#ffeab832');
+      c.fillStyle = '#eaf2d7';
+      for (const [u, v, k, f] of motes) {
+        const dx = u * w + (hand.x - 0.5) * k * 38 + 14 * sin(t * 0.27 + f);
+        const dy = v * h + (hand.y - 0.5) * k * 19 + 18 * cos(t * 0.2 + f);
+        const size = 0.45 + 1.58 * k;
+        c.globalAlpha = (0.1 + 0.88 * k) * (0.62 + 0.38 * sin(f + t));
+        c.fillRect(dx, dy, size, size);
+      }
+      // Project a moving terminator onto the particles of a hemisphere.
+      const azimuth = (1 - light) * PI;
+      const sunX = sin(azimuth),
+        sunZ = cos(azimuth);
+      c.save();
+      c.translate(x, y);
+      c.rotate(-0.33);
+      c.fillStyle = '#ffedbe';
+      c.globalAlpha = 0.06;
+      c.beginPath();
+      c.arc(0, 0, radius, 0, tau);
+      c.fill();
+      const dot = min(1.85, radius / 54);
+      const toss = sin(PI * sat(elapsed / 1.48));
+      const spin = cos(t * 0.3),
+        roll = sin(t * 0.3);
+      const skip = radius < 60 ? 2 : 1;
+      for (let i = 0; i < moon.length; i += skip) {
+        const [u, v, z, k, f, dx, dy] = moon[i];
+        const lit = smooth(-0.14, 0.15, u * sunX + z * sunZ);
+        const cloud = 0.69 + 0.18 * sin(13 * u + 9 * v + t * 0.21) + 0.1 * sin(42 * v - 22 * u);
+        const spread = f * (0.09 + toss * 1.95 + 0.055 * sin(t + k * 6));
+        const d = (0.35 + 1.16 * k) * dot + 0.33;
+        c.globalAlpha = (0.05 + 0.94 * lit) * cloud * (0.28 + 0.72 * k);
+        c.fillRect(
+          (u + spread * (dx * spin - dy * roll)) * radius,
+          (v + spread * (dy * spin + dx * roll)) * radius,
+          d,
+          d
+        );
       }
       c.restore();
+      halo(c, x, y, radius * 1.03, t, 0.6, '#f9e7b7', 0.4);
+      c.globalAlpha = small ? 0.27 : 1 - progress * 0.65;
+      bloom(c, x, shore, radius * 1.6, '#d0d9ad38');
+      c.fillStyle = '#f7e9be';
+      for (const [p, u, k, f] of water) {
+        const v = p * p;
+        const ripple = sin(v * 47 - t * 2.3 + f);
+        const dx = u * radius * (0.36 + 2.4 * v) + ripple * (3 + v * 20);
+        const dy = v * h * 0.183 + sin(f + t * 0.73) * 1.6;
+        c.globalAlpha =
+          (0.15 + 0.83 * k) *
+          (0.55 + 0.45 * ripple) *
+          (1 - v) *
+          (1 - Math.abs(u)) *
+          (small ? 0.25 : 0.88) *
+          (1 - 0.82 * progress);
+        c.fillRect(x + dx, shore + dy, 1 + 10 * k * (0.25 + v), 0.51 + 0.66 * k);
+      }
+      const age = t - hand.at;
+      if (!paused && age < 2.8) {
+        c.strokeStyle = '#e5e2ba';
+        c.lineWidth = 0.8;
+        for (let i = 0; i < 3; i++) {
+          const p = sat((age - 0.18 * i) / 2.38);
+          c.globalAlpha = 0.53 * (1 - p);
+          c.beginPath();
+          c.ellipse(hand.px * w, hand.py * h, 185 * p, 73 * p, 0, 0, tau);
+          c.stroke();
+        }
+      }
+      c.restore();
+      if (grains.length) lettering((performance.now() - started) / 1000);
     };
   };
 

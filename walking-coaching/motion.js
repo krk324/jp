@@ -178,36 +178,74 @@
     syncAudio();
   });
 
-  const answer = $('.answer');
-  const questions = all('.list button');
-  questions.forEach((button) =>
+  // Read one question at a time. Nothing is stored or passed to the form.
+  const reflection = $('#reflection');
+  const choices = $('.choices');
+  const reading = $('#reading');
+  const prompt = $('.inquiry h3');
+  const questions = all('#reflection .list button');
+  const deepen = $('.deepen');
+  let selected = null;
+  let current = '';
+  function ask(deeper) {
+    current = deeper ? selected.dataset.deeper : selected.dataset.question;
+    const lines = current.split('|');
+    const phrases = document.createDocumentFragment();
+    for (const [i, text] of lines.entries()) {
+      const line = document.createElement('span');
+      line.style.animationDelay = 960 + i * 420 + 'ms';
+      line.textContent = text;
+      phrases.append(line);
+    }
+    reading.classList.toggle('deepening', deeper);
+    reading.classList.toggle('unfolding', !paused);
+    deepen.querySelector('span').textContent = deeper ? deepen.dataset.back : deepen.dataset.forward;
+    prompt.replaceChildren(phrases);
+    reflection.dispatchEvent(new Event('inquiry'));
+    prompt.focus({ preventScroll: true });
+    reading.scrollIntoView({ block: 'center', behavior: paused ? 'instant' : 'smooth' });
+    requestPaint();
+  }
+  // Once the text is visible, pausing/resuming or tabbing through actions
+  // must not hide it and replay the entrance.
+  const settle = () => reading.classList.remove('unfolding');
+  $('.afterword').addEventListener('animationend', settle);
+  reading.addEventListener('focusin', (e) => {
+    if (e.target !== prompt) settle();
+  });
+  for (const [i, button] of questions.entries()) {
+    button.disabled = false;
     button.addEventListener('click', () => {
-      const show = button.getAttribute('aria-pressed') !== 'true';
-      questions.forEach((b) => b.setAttribute('aria-pressed', String(show && button === b)));
-      answer.classList.toggle('open', show);
-      if (paused) requestPaint();
-      const prompt = $('.answer p');
-      prompt.replaceChildren();
-      if (show)
-        for (const line of button.dataset.question.split('|')) {
-          const phrase = document.createElement('span');
-          phrase.textContent = line;
-          prompt.append(phrase);
-        }
-      if (show) {
-        if (!paused)
-          answer.animate(
-            [
-              { opacity: 0.12, transform: 'translateY(18px)' },
-              { opacity: 1, transform: 'none' },
-            ],
-            { duration: 850, easing: 'ease-out' }
-          );
-        answer.scrollIntoView({ block: 'nearest', behavior: paused ? 'instant' : 'smooth' });
-      }
-    })
-  );
+      selected = button;
+      reflection.dataset.choice = i;
+      const thought = button.querySelector('.thought');
+      $('.reprise').replaceChildren(...thought.cloneNode(true).childNodes);
+      reading.inert = false;
+      reading.removeAttribute('aria-hidden');
+      choices.inert = true;
+      ask(false);
+      choices.setAttribute('aria-hidden', 'true');
+    });
+  }
+  deepen.addEventListener('click', () => ask(!reading.classList.contains('deepening')));
+  function reselect() {
+    if (!selected) return;
+    settle();
+    delete reflection.dataset.choice;
+    reading.inert = true;
+    choices.inert = false;
+    choices.removeAttribute('aria-hidden');
+    selected.focus({ preventScroll: true });
+    reading.setAttribute('aria-hidden', 'true');
+    selected.scrollIntoView({ block: 'nearest', behavior: paused ? 'instant' : 'smooth' });
+    selected = null;
+    requestPaint();
+  }
+  $('.reselect').addEventListener('click', reselect);
   const dialog = $('.postcard');
+  reflection.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !dialog.open) reselect();
+  });
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
   });
@@ -215,10 +253,8 @@
   const save = $('.save');
   if (!window.walkScenes?.keepsake || !dialog.showModal) save.hidden = true;
   save.addEventListener('click', async () => {
-    const i = questions.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
-    if (i < 0) return;
     await document.fonts.ready;
-    window.walkScenes.keepsake(questions[i].dataset.question, i);
+    if (selected && !dialog.open) window.walkScenes.keepsake(current, questions.indexOf(selected));
   });
 
   const quotes = all('.voices .step');
@@ -305,6 +341,7 @@
     const before = entrance.offsetHeight;
     const offset = scrollY;
     const onPath = offset <= before - hero.offsetHeight;
+    if (value) settle();
     paused = value;
     previous = 0;
     root.classList.toggle('paused', paused);
