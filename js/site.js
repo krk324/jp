@@ -63,26 +63,38 @@
     }
   });
 
+  // The sticky frame fills the viewport before leaving at the top. Older
+  // WebKit can use its visible fraction to reveal lines without a timer.
+  if (!CSS.supports('(animation-timeline: view()) and (animation-range: entry 0% entry 100%)') &&
+      'IntersectionObserver' in window) {
+    const thresholds = [.51, .62, .69];
+    const verses = new IntersectionObserver(entries => {
+      for (const {target, boundingClientRect, intersectionRatio} of entries) {
+        const shown = boundingClientRect.top <= 0 ? 1 : intersectionRatio;
+        target.dataset.lines = thresholds.filter(step => shown >= step).length;
+      }
+    }, {threshold: thresholds});
+    document.querySelectorAll('.breath-frame').forEach(frame => verses.observe(frame));
+  }
+
   // Give artwork a head start. Observe the actual ink, not its surrounding white space.
   const arrivals = [
     '.portrait', '.name-block', '.name-social', '.profile-heading', '.overview-title',
     '.overview-body', '.career-snapshot', '.zone-head',
-    '.breath-mark', '.clearing p', '.breath-circle', '.chapter', '.cluster-head',
+    '.chapter', '.cluster-head',
     '.appendix', '.footer-kicker', '.footer-intro', '.footer-group', '.footer-sign',
   ];
   const waiting = new Set(document.querySelectorAll(arrivals.join(',')));
   const atEdge = new Map();
   const nextCue = new WeakMap();
   let readingObserver, edgeObserver, inset;
-  const sceneFor = target => target.closest('.breath') || target;
 
-  function reveal(target, animate = moving) {
-    if (!waiting.delete(target)) return;
-    readingObserver.unobserve(target);
-    edgeObserver.unobserve(target);
-    clearTimeout(atEdge.get(target));
-    atEdge.delete(target);
-    const scene = sceneFor(target);
+  function reveal(scene, animate = moving) {
+    if (!waiting.delete(scene)) return;
+    readingObserver.unobserve(scene);
+    edgeObserver.unobserve(scene);
+    clearTimeout(atEdge.get(scene));
+    atEdge.delete(scene);
     scene.classList.remove('is-waiting');
     if (!animate || scene.contains(document.activeElement)) return;
     // Keep a short beat between neighbours even if they crossed on separate frames.
@@ -120,7 +132,7 @@
       }
     });
     for (const target of waiting) {
-      sceneFor(target).classList.add('is-waiting');
+      target.classList.add('is-waiting');
       edgeObserver.observe(target);
       readingObserver.observe(target);
     }

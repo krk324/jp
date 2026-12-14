@@ -504,8 +504,9 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 .frag-link::after { transform: scaleX(1); opacity: .6; }
 
 /* 余白 */
-.breath {
-  min-height: clamp(340px, 52svh, 580px); display: flex; flex-direction: column;
+.breath-frame {
+  overflow: clip; isolation: isolate; background: var(--paper);
+  min-height: max(560px, 100svh); display: flex; flex-direction: column;
   justify-content: center; align-items: center; padding: 86px var(--edge);
   text-align: center; position: relative;
 }
@@ -529,7 +530,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 }
 .ink-field.ready { opacity: 1; }
 .vignette:has(.ready) img { visibility: hidden; }
-.crossing, .clearing { background: var(--paper); isolation: isolate; overflow: clip; min-height: max(560px, 100svh); }
+
 .breath .ink-field { z-index: -1; }
 .crossing p, .clearing p { font-size: clamp(21px,2.05vw,36px); }
 .clearing p { align-items: flex-start; display: flex; flex-direction: row-reverse; gap: 1.05em; }
@@ -542,7 +543,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 .homecoming .ink-field.ready + .breath-circle { opacity: .19; }
 
 .breath p { position: relative; }
-.homecoming { min-height: clamp(530px, 96svh, 1070px); overflow: clip; }
+.homecoming .breath-frame { min-height: clamp(530px, 96svh, 1070px); }
 .breath-circle {
   width: min(76vw, 62svh, 640px); position: absolute; mix-blend-mode: multiply;
   filter: grayscale(1) contrast(1.07);
@@ -551,25 +552,12 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   writing-mode: vertical-rl; font-size: clamp(19px, min(6.4vw, 4.2svh), 46px);
   letter-spacing: .23em; white-space: nowrap; line-height: 1; margin-top: -.75em;
 }
-@supports (animation-timeline: view()) and (animation-range: exit 0% exit 100%) {
-  @keyframes settle {
-    from { scale: 1.4; rotate: -8deg; }
-    62% { scale: 1; rotate: 0deg; }
-    to { scale: .86; rotate: 5deg; }
-  }
-  [data-motion="on"] .breath { view-timeline-name: --pause; }
-  [data-motion="on"] .homecoming .breath-circle {
-    animation: settle linear both;
-    animation-timeline: --pause;
-    animation-range: cover 4% cover 96%;
-  }
-}
 @media (max-width: 760px) {
   .breath.crossing .ink-field { width: 146%; left: -23%; }
   .crossing p { text-shadow: 0 0 3px var(--paper), 0 0 11px var(--paper); }
   .breath.clearing p { text-shadow: 0 0 10px var(--paper), 0 0 7px var(--paper); }
 
-  .homecoming { min-height: clamp(460px, 79svh, 760px); }
+  .homecoming .breath-frame { min-height: clamp(460px, 79svh, 760px); }
 }
 /* 営み */
 .practices {
@@ -775,29 +763,83 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   100% { transform: scale(1); opacity: 0; }
 }
 
-/* The last trace of each chapter comes to rest before the next line. */
-[data-motion="on"] .crossing.is-visible .breath-mark { animation: darken 1s ease backwards; }
-[data-motion="on"] .crossing.is-visible .breath-mark::after {
-  animation: falling-ink 1.04s ease-in both;
+/* The paper scrolls; the drawing and its lines rest together for one beat.
+   Keep the outer section in normal flow so the ink and type share a timeline. */
+@media screen {
+  [data-motion="on"] .breath {
+    min-height: 188vh;
+    min-height: 188svh;
+  }
+  [data-motion="on"] .homecoming { min-height: 168vh; min-height: 168svh; }
+  [data-motion="on"] .breath .breath-frame {
+    position: sticky; top: 0;
+    min-height: 100vh; min-height: 100svh;
+    padding-block: min(8svh, 68px);
+  }
+  [data-motion="on"] .crossing .breath-frame {
+    padding-bottom: min(12svh, 115px);
+  }
 }
-[data-motion="on"] .crossing.is-visible .breath-mark::before {
-  content: ''; position: absolute; border: 1px solid currentColor; border-radius: 50%;
-  animation: water-ring 2s ease-out both;
-  width: 148px; height: 21px; left: -74px; top: calc(100% - 10px);
-  animation-delay: .7s;
+@supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
+  @keyframes ink-verse {
+    from { opacity: 0; transform: translateY(1.15em); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes settle {
+    from { scale: 1.4; rotate: -8deg; }
+    62% { scale: 1; rotate: 0deg; }
+    to { scale: .86; rotate: 5deg; }
+  }
+  [data-motion="on"] .breath { view-timeline-name: --pause; view-timeline-inset: 0; }
+  [data-motion="on"] .homecoming .breath-circle {
+    animation: settle linear both;
+    animation-timeline: --pause;
+    animation-range: cover 4% cover 96%;
+  }
+
+  /* Each line has its own entrance. All ink is solid by the first held frame. */
+  [data-motion="on"] :is(.crossing p, .clearing p span, .homecoming p) {
+    animation: ink-verse cubic-bezier(.24,.55,.26,1) both;
+    animation-timeline: --pause;
+    animation-range: entry 50% entry 87%;
+  }
+  [data-motion="on"] :is(.crossing p + p, .clearing p span:nth-child(2)) {
+    animation-range: entry 61% entry 97%;
+  }
+  [data-motion="on"] .clearing p span:last-child {
+    animation-range: entry 68% entry 100%;
+  }
+  [data-motion="on"] .crossing .breath-mark {
+    animation: draw-rule ease-out both;
+    animation-timeline: --pause;
+    animation-range: entry 27% entry 51%;
+  }
+  [data-motion="on"] .crossing .breath-mark::after {
+    animation: falling-ink ease-in both;
+    animation-timeline: --pause;
+    animation-range: entry 29% entry 60%;
+  }
+  [data-motion="on"] .crossing .breath-mark::before {
+    content: ''; position: absolute; border: 1px solid currentColor; border-radius: 50%;
+    width: 148px; height: 21px; left: -74px; top: calc(100% - 10px);
+    animation: water-ring ease-out both;
+    animation-timeline: --pause;
+    animation-range: entry 50% entry 92%;
+  }
 }
-[data-motion="on"] .breath.is-visible p {
-  animation: arrive 1.58s cubic-bezier(.26,.45,.23,1) .6s backwards;
+
+@media screen {
+  /* Older browsers advance by line. Without scripting the copy remains visible. */
+  [data-motion="on"] .breath-frame[data-lines] :is(.crossing p, .clearing p span, .homecoming p) {
+    transition: opacity .18s ease-out, transform .28s var(--ease);
+  }
+  [data-motion="on"] .breath-frame[data-lines="0"] :is(.crossing p, .clearing p span, .homecoming p),
+  [data-motion="on"] .breath-frame[data-lines="1"] :is(.crossing p + p, .clearing p span:nth-child(n+2)),
+  [data-motion="on"] .clearing [data-lines="2"] p span:last-child {
+    opacity: 0; transform: translateY(.85em);
+  }
 }
-[data-motion="on"] .breath.is-visible p + p { animation-delay: 1.02s; }
-[data-motion="on"] .clearing.is-visible p span {
-  animation: arrive 1.82s var(--ease) .23s backwards;
-}
-[data-motion="on"] .clearing.is-visible p span:nth-child(2) { animation-delay: .64s; }
-[data-motion="on"] .clearing.is-visible p span:last-child { animation-delay: 1.04s; }
-[data-motion="on"] .homecoming.is-visible {
-  animation: darken 2.55s var(--ease) backwards;
-}
+
 [data-motion="on"] .chapter.is-visible .chapter-sub { animation-delay: .29s; }
 [data-motion="on"] .cluster-head.is-visible .cluster-mark {
   stroke-dasharray: 100; animation: mark 1.7s var(--ease) backwards;
@@ -903,7 +945,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   .frag-text { font-size: clamp(17px, 4.65vw, 19px); letter-spacing: .04em; }
   .toggle-icon { width: 19px; }
   .frag-inner { padding: 24px 0 28px; }
-  .breath:not(.homecoming) { min-height: max(490px,82svh); padding-block: 68px; }
+  .breath-frame { min-height: max(490px,82svh); padding-block: 68px; }
   .breath:not(.homecoming) p { font-size: clamp(15px, 4.32vw, 19px); letter-spacing: .09em; }
 
   .chapter-sub { font-size: 12px; }
@@ -1246,7 +1288,7 @@ html:not([data-motion="on"]) *, html:not([data-motion="on"]) *::before, html:not
   .hero-lines a { text-shadow: none; }
   .js-ready .frag-inner { opacity: 1; transform: none; }
   .js-ready .fragment-detail { grid-template-rows: 1fr; visibility: visible; }
-  .breath, .chapter { min-height: 160px; }
+  .breath .breath-frame, .chapter { min-height: 160px; }
   .chapter::before, .travel-track { display: none; }
   .breath-circle { display: none; }
   .vignette:has(.ready) img { visibility: visible; }

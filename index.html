@@ -33,10 +33,10 @@
     }
   </script>
   <link rel="stylesheet" href="./css/tokens.css?v=f2fd10add2">
-  <link rel="stylesheet" href="./css/site.css?v=9d8abd0826278da2">
+  <link rel="stylesheet" href="./css/site.css?v=753c8e8cd83c9faa">
   <script defer src="./js/cosmos.js?v=777ffc1f7fef"></script>
   <script defer src="./js/oxherding.js?v=7363c7c4d7c3" fetchpriority="low"></script>
-  <script defer src="./js/site.js?v=391adcef1c2a8ff0" onerror="document.documentElement.classList.remove('js-ready'); delete document.documentElement.dataset.motion"></script>
+  <script defer src="./js/site.js?v=13a77ffce2a562f4" onerror="document.documentElement.classList.remove('js-ready'); delete document.documentElement.dataset.motion"></script>
 </head>
 
 <body>
@@ -296,11 +296,13 @@
     </section>
 
     <!-- breath 1→2 -->
-    <section class="breath crossing">
-      <canvas class="ink-field" data-scene="4" aria-hidden="true"></canvas>
-      <span class="breath-mark" aria-hidden="true"></span>
-      <p>一瞬だけ掴んだ成功の質感。</p>
-      <p>そこに満足感はなかった。</p>
+    <section class="breath crossing" id="crossing">
+      <div class="breath-frame">
+        <canvas class="ink-field" data-scene="4" aria-hidden="true"></canvas>
+        <span class="breath-mark" aria-hidden="true"></span>
+        <p>一瞬だけ掴んだ成功の質感。</p>
+        <p>そこに満足感はなかった。</p>
+      </div>
     </section>
 
     <!-- ── ZONE 2: 二 真理を追う ── -->
@@ -433,9 +435,11 @@
     </section>
 
     <!-- breath 2→3 -->
-    <section class="breath clearing">
-      <canvas class="ink-field" data-scene="5" aria-hidden="true"></canvas>
-      <p><span>手放すたびに、</span><span>本当に大切なコトが</span><span>見えてきた。</span></p>
+    <section class="breath clearing" id="clearing">
+      <div class="breath-frame">
+        <canvas class="ink-field" data-scene="5" aria-hidden="true"></canvas>
+        <p><span>手放すたびに、</span><span>本当に大切なコトが</span><span>見えてきた。</span></p>
+      </div>
     </section>
 
     <!-- ── ZONE 3: 三 また日常に（還り） ── -->
@@ -489,10 +493,12 @@
     </section>
 
     <!-- breath 3 — 還り → 営み -->
-    <section class="breath homecoming">
-      <canvas class="ink-field" data-scene="6" aria-hidden="true"></canvas>
-      <img class="breath-circle" src="./images/ku/jugyuzu.webp?v=c4702d7b0674" width="1254" height="1254" alt="十牛図に着想を得た円相。右下の墨の線に、頭を下げた牛の姿が浮かぶ。" loading="lazy" decoding="async">
-      <p>今、ここに。</p>
+    <section class="breath homecoming" id="homecoming">
+      <div class="breath-frame">
+        <canvas class="ink-field" data-scene="6" aria-hidden="true"></canvas>
+        <img class="breath-circle" src="./images/ku/jugyuzu.webp?v=c4702d7b0674" width="1254" height="1254" alt="十牛図に着想を得た円相。右下の墨の線に、頭を下げた牛の姿が浮かぶ。" loading="lazy" decoding="async">
+        <p>今、ここに。</p>
+      </div>
     </section>
 
     <!-- ── 営み — 現在の実践 ── -->
