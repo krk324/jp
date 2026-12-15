@@ -7,18 +7,18 @@
   const screen = canvas.getContext('2d');
   if (!screen) return;
 
-  const english = document.documentElement.lang === 'en';
+  // Each plate and its entry in the index share the same two lines.
   const scenes = [
-    ['尋牛', '牛を探す', 'Seeking the ox'],
-    ['見跡', '足跡を見つける', 'Finding tracks'],
-    ['見牛', '牛が姿を現す', 'Seeing the ox'],
-    ['得牛', '手綱をつかむ', 'Catching the ox'],
-    ['牧牛', '並んで歩く', 'Walking together'],
-    ['騎牛帰家', '牛に乗って帰る', 'Riding home'],
-    ['忘牛存人', '牛を忘れる', 'Forgetting the ox'],
-    ['人牛倶忘', '人も牛も消える', 'An empty circle'],
-    ['返本還源', '水は流れ、花は咲く', 'Flowers bloom'],
-    ['入鄽垂手', '人の中へ帰る', 'Returning to town']
+    ['尋牛', '牛を探す', '500億円が一晩で消えた。<br>自分は、幸せだったんだろうか。'],
+    ['見跡', '足跡を見つける', '哲学や宇宙論を読み漁り、<br>仏陀の教えに辿り着いた。'],
+    ['見牛', '牛が姿を現す', '12日間の沈黙の中、ほんの一分。<br>痛む足にまで、ありがとうと思えた。'],
+    ['得牛', '手綱をつかむ', '愛の感覚で生きると決めた。<br>それでも、まだ認められたかった。'],
+    ['牧牛', '並んで歩く', '人の役に立ちたい。認められたい。<br>毎朝、坐って、その両方を見つめる。'],
+    ['騎牛帰家', '牛に乗って帰る', 'この世が幻想なら、遊び尽くそう。<br>そう思って、芸人の養成所に入った。'],
+    ['忘牛存人', '牛を忘れる', '真理を知りたくて、瞑想していた。<br>今は瞑想もせず、ただ朝の散歩をする。'],
+    ['人牛倶忘', '人も牛も消える', '死の淵で、息を手放した。<br>私と世界の境目が、ふっと溶けた。'],
+    ['返本還源', '水は流れ、花は咲く', '息をしている。<br>目の前に、家族がいる。'],
+    ['入鄽垂手', '人の中へ帰る', 'お茶を飲みながら、<br>今日も誰かの物語を聞いている。']
   ];
   const { sin, cos, PI } = Math;
   const ink = '#1c1b19';
@@ -319,9 +319,9 @@
   }
 
   let backdrop, ring, texture;
-  function painting(i, t) {
+  function painting(i, t, target) {
     if (backdrop?.index !== i) backdrop = {index: i, sheet: landscape(i)};
-    c = screen;
+    c = target;
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.clearRect(0, 0, w, h);
     c.globalAlpha = i === 7 ? .93 : .55;
@@ -391,46 +391,72 @@
   }
 
   const play = figure.querySelector('.ox-play');
-  const status = document.createElement('span');
-  status.className = 'sr-only';
-  status.setAttribute('aria-live', 'polite');
-  figure.querySelector('figcaption').append(status);
-  const count = figure.querySelector('.ox-count span');
+  const status = figure.querySelector('[role="status"]');
+  const title = figure.querySelector('.ox-name');
+  const verse = figure.querySelector('.ox-verse');
+  const count = verse.querySelector('.ox-number');
+  const chapter = verse.querySelector('.ox-chapter');
   const caption = figure.querySelector('.ox-caption');
+  const gallery = document.getElementById('ox-gallery');
+  const list = gallery.querySelector('ol');
   const root = document.documentElement;
   const enabled = () => root.dataset.motion === 'on';
+  const number = i => String(i + 1).padStart(2, '0');
+  const transition = .72, reveal = 1.16, duration = 8;
+  const stillTime = 1.65;
   let playing = enabled(), visible = false;
-  let index = playing ? 0 : 5;
-  let elapsed = playing ? .35 : 1.65;
+  let index = 0, elapsed = playing ? .35 : stillTime * 2;
+  let arrival = playing ? .35 : reveal;
   let last = 0, frame = 0;
+
   function label() {
-    const [name, ja, en] = scenes[index];
-    count.textContent = String(index + 1).padStart(2, '0');
-    caption.textContent = english ? en : ja;
-    canvas.setAttribute('aria-label', english
-      ? 'Picture ' + (index + 1) + '. ' + en
-      : '第' + (index + 1) + '図、' + name + '。' + ja);
-    play.toggleAttribute('data-still', !playing);
-    play.setAttribute('aria-label', playing ? play.dataset.pause : play.dataset.play);
+    const [name, description, lines] = scenes[index];
+    title.textContent = name;
+    count.textContent = number(index);
+    chapter.textContent = index < 2 ? '成功を追う' : index < 8 ? '真理を追う' : 'また日常に';
+    caption.innerHTML = lines;
+    canvas.setAttribute('aria-label', '第' + (index + 1) + '図、' + name + '。' + description);
   }
 
-  const transition = .59;
-  const duration = [2.8, 2.8, 3.2, 3.2, 3.45, 4.4, 3.5, 3.2, 3.6, 4.2];
-  function draw() {
+  function playback(run) {
+    playing = run;
+    status.textContent = '';
+    if (!playing) {
+      arrival = reveal;
+      elapsed = Math.min(elapsed, duration - transition);
+    }
+    sync();
+  }
+
+  function printScene(i, t, target) {
     if (!ring) {
       ring = circle();
       texture = grain();
     }
-    painting(index, elapsed);
+    painting(i, t, target);
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'destination-out';
     c.drawImage(texture, 0, 0, w, h);
     c.globalCompositeOperation = 'source-over';
+  }
+
+  function smooth(progress) {
+    const t = Math.max(0, Math.min(1, progress));
+    return t * t * (3 - 2 * t);
+  }
+
+  function draw() {
+    // Allow a longer reading time without walking beyond the circle.
+    printScene(index, elapsed / 2, screen);
+    // The verse follows the brush, then disappears with the ink.
+    const exit = (duration - elapsed) / transition;
+    title.style.opacity = smooth(Math.min(exit, arrival / .9));
+    verse.style.opacity = smooth(Math.min(exit, (arrival - .26) / (reveal - .26)));
     // During a change of picture the ink lifts off the page, leaving the
     // circle visible. The new scene condenses from the same trail of flecks.
-    const fade = Math.min(1, (duration[index] - elapsed) / transition, elapsed / transition);
+    const fade = Math.min(exit, arrival / transition);
     if (fade >= 1) return;
-    const strength = 1 - fade * fade * (3 - 2 * fade);
+    const strength = 1 - smooth(fade);
     c.globalCompositeOperation = 'destination-out';
     c.globalAlpha = strength;
     c.fillRect(0, 0, w, h);
@@ -438,7 +464,7 @@
     c.globalAlpha = strength * .52;
     c.drawImage(ring, 0, 0, w, h);
     seed = 354;
-    const wind = elapsed < transition ? fade : -fade;
+    const wind = arrival < transition ? fade : -fade;
     for (let k = 0; k < 370; k++) {
       const p = random();
       const x = 172 + 216 * p + wind * random() * 42;
@@ -449,64 +475,103 @@
   function tick(now) {
     frame = requestAnimationFrame(tick);
     if (last && now - last < 1000 / 30 - 1) return;
-    elapsed += last ? Math.min(.1, (now - last) / 1000) : 0;
+    const delta = last ? Math.min(.1, (now - last) / 1000) : 0;
     last = now;
-    if (elapsed >= duration[index]) {
-      elapsed -= duration[index];
+    if (playing) elapsed += delta;
+    if (elapsed >= duration) {
+      elapsed -= duration;
+      arrival = 0;
       index = (index + 1) % scenes.length;
       label();
     }
     // Hold the eighth picture in silence between its two washes.
-    if (index === 7 && elapsed > transition + .1 && elapsed < duration[index] - transition) return;
+    if (index === 7 && arrival === reveal && elapsed < duration - transition) return;
+    arrival = Math.min(reveal, arrival + delta);
     draw();
+    if (!playing && arrival === reveal) cancelAnimationFrame(frame);
   }
   function sync() {
     cancelAnimationFrame(frame);
     last = 0;
-    if (!visible || document.hidden) return;
-    if (playing) frame = requestAnimationFrame(tick);
-    else draw();
+    play.toggleAttribute('data-still', !playing);
+    play.setAttribute('aria-label', playing ? '一時停止する' : '再生する');
+    if (!visible || document.hidden || gallery.open) return;
+    draw();
+    if (playing || arrival < reveal) frame = requestAnimationFrame(tick);
   }
-  function choose(advance, run) {
-    playing = run;
-    if (advance) {
-      index = (index + advance + scenes.length) % scenes.length;
-      elapsed = 1.65;
-    } else if (!playing) {
-      elapsed = Math.max(transition, Math.min(elapsed, duration[index] - transition));
-    }
+  function choose(next) {
+    playing = false;
+    index = (next + scenes.length) % scenes.length;
+    elapsed = stillTime * 2;
+    arrival = enabled() ? 0 : reveal;
     label();
-    status.textContent = advance ? canvas.getAttribute('aria-label') : '';
+    status.textContent = canvas.getAttribute('aria-label') + '。' + caption.textContent;
     sync();
   }
-  figure.querySelector('.ox-prev').addEventListener('click', () => choose(-1, false));
-  figure.querySelector('.ox-next').addEventListener('click', () => choose(1, false));
-  play.addEventListener('click', () => choose(0, !playing));
+  figure.querySelector('.ox-prev').addEventListener('click', () => choose(index - 1));
+  figure.querySelector('.ox-next').addEventListener('click', () => choose(index + 1));
+  play.addEventListener('click', () => playback(!playing));
   figure.addEventListener('keydown', event => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
     event.preventDefault();
-    choose(event.key === 'ArrowRight' ? 1 : -1, false);
+    choose(index + (event.key === 'ArrowRight' ? 1 : -1));
   });
   let startX = null;
-  canvas.addEventListener('pointerdown', event => {
-    if (!event.isPrimary) return;
+  figure.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.target.closest('button')) return;
     startX = event.clientX;
-    canvas.setPointerCapture(event.pointerId);
+    figure.setPointerCapture(event.pointerId);
   });
-  canvas.addEventListener('pointercancel', () => { startX = null; });
-  canvas.addEventListener('pointerup', event => {
+  figure.addEventListener('pointercancel', () => { startX = null; });
+  figure.addEventListener('pointerup', event => {
     if (!event.isPrimary) return;
     if (startX !== null && Math.abs(event.clientX - startX) > 36) {
-      choose(event.clientX < startX ? 1 : -1, false);
+      choose(index + (event.clientX < startX ? 1 : -1));
     }
     startX = null;
   });
-  new MutationObserver(() => choose(0, enabled())).observe(root, { attributeFilter: ['data-motion'] });
+
+  // Only render thumbnails on the first visit, using the same ink as the main plate.
+  function buildGallery() {
+    const sheet = layer();
+    const side = sheet.canvas.height;
+    scenes.forEach(([name, , lines], i) => {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.innerHTML = '<span><span class="ox-heading"><span class="ox-number">' +
+        number(i) + '</span>' + name + '</span>' + lines + '</span>';
+      const thumb = document.createElement('canvas');
+      thumb.width = thumb.height = 168;
+      thumb.setAttribute('aria-hidden', 'true');
+      printScene(i, stillTime, sheet);
+      thumb.getContext('2d').drawImage(sheet.canvas, (sheet.canvas.width - side) / 2, 0,
+        side, side, 0, 0, thumb.width, thumb.height);
+      button.prepend(thumb);
+      button.addEventListener('click', () => {
+        gallery.close();
+        choose(i);
+      });
+      item.append(button);
+      list.append(item);
+    });
+  }
+  figure.querySelector('.ox-open').addEventListener('click', () => {
+    if (!list.childElementCount) buildGallery();
+    list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    list.children[index].querySelector('button').setAttribute('aria-current', 'step');
+    gallery.showModal();
+    gallery.scrollTop = 0;
+    sync();
+  });
+  gallery.querySelector('.ox-gallery-head button').addEventListener('click', () => gallery.close());
+  gallery.addEventListener('close', sync);
+  new MutationObserver(() => playback(enabled())).observe(root, { attributeFilter: ['data-motion'] });
   document.addEventListener('visibilitychange', sync);
   label();
   figure.hidden = false;
   new IntersectionObserver(([entry]) => {
-    visible = entry.intersectionRatio >= .24;
+    visible = entry.isIntersecting;
     sync();
-  }, {threshold: .24}).observe(figure);
+  }).observe(figure);
 })();

@@ -16,8 +16,8 @@
   let reading = -1;
   let heroHeight, scrollRange, offsets, labelOffsets, nightStart, nightEnd;
 
-  // Keep the browser's initial #contact jump in sync with the expanded stories.
-  if (location.hash === '#contact') {
+  // Keep initial jumps into the footer in sync with the expanded stories.
+  if (location.hash === '#contact' || location.hash === '#jugyuzu') {
     root.classList.add('entering-contact');
     window.addEventListener('pageshow', () => {
       root.classList.remove('entering-contact');
