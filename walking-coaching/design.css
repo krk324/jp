@@ -288,6 +288,35 @@ main > .credit {
   margin-top: 10px;
   letter-spacing: 0.025em;
 }
+.client-backgrounds {
+  margin: 0;
+  font-size: 14px;
+  color: var(--body);
+  letter-spacing: 0.035em;
+  line-break: strict;
+}
+.client-backgrounds > div {
+  display: grid;
+  grid-template-columns: 8.5em 1fr;
+  gap: 1em;
+  padding-block: 1.1em;
+  border-top: 1px solid var(--rule);
+}
+.client-backgrounds dt {
+  font-weight: 500;
+  color: var(--pine);
+}
+.client-backgrounds dd {
+  margin: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px) {
+  .client-backgrounds > div {
+    grid-template-columns: 1fr;
+    gap: 0.35em;
+  }
+}
 details {
   border-top: 1px solid var(--rule);
 }
