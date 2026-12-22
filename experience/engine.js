@@ -392,22 +392,53 @@ function hum() {
   const beat = tone(46, heart, 1);
   return {ac, all, wall, cut, low, press, sand, sandAt, air, airAt, heart, beat, warm};
 }
-button.addEventListener('click', async () => {
-  const on = button.getAttribute('aria-pressed') !== 'true';
-  if (on) {
-    try {
-      sound ||= hum();
-      await sound.ac.resume(); await room.play();
-    } catch { button.textContent = '音を再生できません'; return; }
-  } else if (sound) { sound.all.gain.setTargetAtTime(0, sound.ac.currentTime, .12); setTimeout(() => button.getAttribute('aria-pressed') !== 'true' && (room.pause(), sound.ac.suspend()), 700); }
-  button.setAttribute('aria-pressed', on);
-  button.textContent = on ? '音を止める' : '音を聴く';
+// Sound is on unless the reader has turned it off. A browser keeps a page silent
+// until it is touched, so it is tried at once, and again at every first touch.
+const memory = {get: () => { try { return localStorage.getItem('experience-sound'); } catch { return null; } },
+  set: v => { try { localStorage.setItem('experience-sound', v); } catch { /* private browsing */ } }};
+let wanted = memory.get() !== 'off', playing = false, since = 0, trying = false;
+function show() {
+  button.setAttribute('aria-pressed', playing);
+  button.textContent = playing ? '音を止める' : '音を聴く';
+}
+async function sing(touched) {
+  if (playing || trying || !wanted || document.hidden) return;
+  trying = true;
+  try {
+    // Inside a touch both have to be asked for before anything is waited on.
+    if (touched) { sound ||= hum(); sound.ac.resume(); }
+    await room.play();
+    sound ||= hum();
+    await Promise.race([sound.ac.resume(), new Promise(r => setTimeout(r, 600))]);
+    if (sound.ac.state !== 'running') throw 0;
+    if (wanted && !document.hidden) { playing = true; since = performance.now(); stillAt = -1; }
+    else hush();
+  } catch { room.pause(); }
+  trying = false;
+  show();
+}
+function hush() {
+  playing = false;
+  if (sound) {
+    sound.all.gain.cancelScheduledValues(sound.ac.currentTime);
+    sound.all.gain.setTargetAtTime(0, sound.ac.currentTime, .12);
+    setTimeout(() => { if (!playing) { room.pause(); sound.ac.suspend(); } }, 700);
+  }
+  show();
+}
+button.addEventListener('click', () => {
+  wanted = !playing; memory.set(wanted ? 'on' : 'off');
+  if (wanted) sing(true); else hush();
 });
+for (const kind of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(kind, e => {
+  if (!playing && !button.contains(e.target)) sing(navigator.userActivation?.isActive ?? true);
+}, {passive: true});
+document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); else sing(false); });
 function listen(s, time, breath) {
-  if (!sound || button.getAttribute('aria-pressed') !== 'true') return;
+  if (!sound || !playing) return;
   const now = sound.ac.currentTime, to = (g, v, t = .18) => g.setTargetAtTime(v, now, t), at = (...k) => along(s, k);
   const beat = (time * .92) % 1, thump = exp(-beat * 16) + .6 * exp(-max(0, beat - .28) * 18) * (beat > .28 ? 1 : 0);
-  to(sound.all.gain, document.hidden ? 0 : .55 * (1 - along(s, track.blackout)) * at(4.62, 1, 4.74, .0, 4.86, 0, 5.02, 1), .12);
+  to(sound.all.gain, document.hidden ? 0 : .55 * (1 - along(s, track.blackout)) * at(4.62, 1, 4.74, .0, 4.86, 0, 5.02, 1), performance.now() - since < 4000 ? 1.4 : .12);
   to(sound.wall.gain, at(1.6, 1, 2.1, .45, 3, .3, 4, .2, 5.4, .12, 6, 0, 9.8, 0, 10.1, .30, 11.1, .4, 12, 1));
   to(sound.cut.frequency, at(1, 4200, 2, 900, 3, 500, 9.9, 260, 11, 700, 12, 5200));
   to(sound.low.gain, at(1.2, 0, 2.2, .20, 3.8, .28, 4.5, .12, 6, .22, 6.9, .30, 7.2, .14, 8.2, .16, 9.0, .05, 10, .07, 11.4, .04, 12, 0));
@@ -470,5 +501,6 @@ async function start() {
   new ResizeObserver(() => { measure(); stillAt = -1; }).observe(story);
 canvas.addEventListener('webglcontextlost', () => { lost = true; page.classList.remove('film', 'rendered'); });
   requestAnimationFrame(now => { before = now; frame(now); });
+  sing(false);
 }
 start();
