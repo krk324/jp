@@ -166,7 +166,7 @@
     uniform float unit, scale, time, passage, verse;
     uniform vec3 cursor, tap;
     float touch = 1.;
-    out float intensity, hue, soft;
+    out float intensity, hue, soft, gold;
     const float tau = 6.2831853;
     mat2 rot(float a) {
       float c=cos(a), s=sin(a);
@@ -188,6 +188,7 @@
       intensity = alpha * (1. + 1.5 * pulse + 1.26 * reach);
       soft = blur;
       hue = seed.y;
+      gold = 0.;
     }
   `;
 
@@ -260,8 +261,17 @@
         p.xy = rot(.048*sin(2.*a - t*.35) + .095*sin(t*.31+seed.y*3.) + .21*start) * p.xy;
         p.z += .058*cos(4.*a + t*.42);
         light *= .56 + .76*sq(cos(a*2. - t*.47 + p.z*4.));
+        // On arrival the ring is painted in one breath, wet tip first.
+        float along = type > 4.5 ? 1. : mod(a + .61 + tau, tau)/6.05;
+        float brush = smoothstep(.12,3.35,t)*1.12;
+        float tip = exp(-sq((brush - along)*21.))*(1.-smoothstep(3.1,3.7,t));
+        light *= smoothstep(along - .012, along + .045, brush);
+        light += tip*1.15*source.w;
+        p += tip*.21*(seed.xyz - .5);
+        // Then it breathes, about six times a minute.
+        p.xy *= 1. + .011*sin(t*.63);
         if (verse > .5) light += light*1.7*pow(.5+.5*cos(a-verse*2.094),7.);
-        float blow = .66*start + open * (.45 + seed.x * .74);
+        float blow = .1*start + open * (.45 + seed.x * .74);
         p += blow * vec3(seed.xy-.5, seed.z-.5);
         p.xy = rot(open*(.52 + .24*sin(turn))) * p.xy;
         p.xz = rot(-.68*yaw + cursor.x*.06) * p.xz;
@@ -322,6 +332,9 @@
       size = mix(size*clamp(zoom,.55,2.42),.96 + depth*1.42 + .74*seed.z,field);
       light *= .39 + .59*wave + grain*.66;
       light *= mix(.8,1.,1.-start);
+      // The light he goes looking for is already in his chest.
+      bool ember = type == 1. && abs(source.x) < .017 && source.y > .57 && source.y < .625 && source.z > .06;
+      if (ember) { light = (1.5 + .5*sin(t*.63))*(1.-open)*(1.-start); size *= 1.5; }
       float upright = step(.55,origin.y);
       vec2 screen = origin + pos*unit/frame;
       float typeMask = mix(smoothstep(.14,.49,screen.x),smoothstep(.29,.51,screen.y),upright);
@@ -336,175 +349,120 @@
       }
       if (plate.w > .30) develop(pos, size, light, mist*(1.-field));
       else emitPoint(pos,size,light,mist*(1.-field));
+      if (ember) gold = 1.-smoothstep(.17,.4,f);
     }
   `;
 
   const ink = common + `
+    layout(location=3) in vec4 before;
+    layout(location=4) in vec4 after;
     uniform int scene;
-    // stage = previous page, current page, transition, page progress.
-    uniform vec4 stage;
-    uniform float turn;
+    // stage = turn of the previous page, turn of this page, transition, progress.
+    uniform vec4 stage, axisA, axisB;
+    uniform vec3 hipA, hipB;
 
-    vec3 projectInk(vec3 q, float tilt, float spin) {
-      q.xz = rot(spin) * q.xz;
-      q.yz = rot(tilt) * q.yz;
-      return vec3(q.xy * 3.5/(3.5-q.z), .86+.6*q.z);
-    }
-
-    // A seed keeps its identity from one page to the next. The third
-    // component is the amount of ink that settles on the paper.
-    vec3 drawing(int leaf) {
-      float u = source.x, v = source.y, w = source.z;
-      float t = time, s = stage.w-.5;
-      float f = seed.x + seed.y + seed.z - 1.5;
-      float a = tau*v;
-      float x = (u-.5)*2.65;
-      float drift = .09*t + s;
-      vec2 axis = vec2(cos(a),sin(a));
-      if (scene == 1) {
-        if (leaf == 0) {
-          // Chicago. Broken columns above the lake and their moving reflections.
-          float j = floor((x+1.35)*16.);
-          float roof = fract(sin(j*4.71)*713.81);
-          float tower = step(abs(j-17.),1.) + step(abs(j-28.),.5);
-          float h = (.12 + .48*roof + tower*.54) * (1.-.58*abs(x));
-          float line = .22+.014*sin(4.*x);
-          if (tower > .5 && v > .82) {
-            x = (j+.5)/16.-1.35 + .34*(x - ((j+.5)/16.-1.35));
-          }
-          vec2 q = vec2(x, line - h * v);
-          q.x += .009*f;
-          if (w < .31) {
-            float wave = .047*sin(87.*v+t*1.14);
-            q.y = line + v*h*.76;
-            q.x += (wave + .23*f)*v + .009*sin(v*300.+t);
-            return vec3(q, .63*(1.-v));
-          }
-          if (w > .87) {
-            float r = .246*sqrt(u);
-            return vec3(vec2(.65,-.57) + axis*r, .35+.44*u);
-          }
-          q.y += .024*sin(4.*x+drift) + .017*f;
-          q.x += .11*(s+.24*sin(.28*t))*(line-q.y);
-          return vec3(q,(.56+.48*roof+.33*tower)*(1.-smoothstep(.82,1.31,abs(x))));
+    // The ways ink can move. The parts are listed in js/scenes.js.
+    vec4 live(vec4 d, vec4 axis, vec3 hip, float turn, out float light) {
+      float t = time, s = stage.w - .5;
+      light = d.w < 0. ? 1. : 0.;
+      float code = abs(d.w), part = floor(code*.25), w = code - part*4.;
+      float phase = tau*seed.z, breath = sin(t*.63);
+      vec3 q = d.xyz, c = vec3(axis.xy,0.);
+      bool own = false;
+      if (part == 0.) {
+        q.xy += .0035*vec2(sin(t*.9+phase),cos(t*.7+phase));
+      } else if (part < 4.) {
+        // The traveller. Two legs, one pace, a coat that follows.
+        float pace = t*hip.z;
+        if (part > 1.) q.xy = hip.xy + rot((part < 2.5 ? .47 : -.47)*sin(pace))*(q.xy-hip.xy);
+        else q.x += .005*sin(t*.8 + q.y*4.);
+        q.y -= .013*abs(cos(pace))*step(.01,hip.z);
+      } else if (part == 4.) {
+        q.x += .017*sin(q.y*52. - t*1.5) + .006*sin(q.y*140. + t*2.1);
+        w *= .7 + .5*sin(q.y*70. - t*1.1 + q.x*4.);
+      } else if (part == 5.) {
+        float h = fract(seed.x + t*.047);
+        q = vec3(d.x + h*(.075*sin(h*6.5 - t*.45) + .16*(seed.y-.5) + .05), d.y - h*d.z, .1*(seed.z-.5));
+        w *= sin(3.14159*h)*(1.2 - .6*h);
+      } else if (part == 6.) {
+        q.x = mod(q.x + t*.034*(.45+seed.x) + 1.35, 2.7) - 1.35;
+        q.y += .035*sin(q.x*3.4 + t*.28 + seed.y*3.);
+        w *= 1.-smoothstep(.62,1.32,abs(q.x));
+      } else if (part == 7. || part == 13.) {
+        q -= c;
+        float a = t*axis.w + s*1.2;
+        if (axis.z > .5) q.xy = rot(a)*q.xy;
+        else q.xz = rot(a)*q.xz;
+        if (part == 13.) w *= .26 + .74*smoothstep(-.12,.2,sign(d.z)*cos(a));
+        else if (axis.z < .5) w *= .66 + .5*smoothstep(-.4,.4,q.z);
+        q.yz = rot(axis.z)*q.yz;
+        q += c;
+        own = true;
+        if (part == 13.) {
+          // Value is only an agreement. It lets go from one side to the other.
+          float k = clamp(turn*1.62 - .4*(q.x+.7)/1.4 - .2*seed.x,0.,1.);
+          float heap = q.x*.86 + .5*(seed.y-.5);
+          q.x = mix(q.x,heap,k) + .06*sin(phase + t)*k*(1.-k);
+          q.y = mix(q.y, .91 - .24*exp(-heap*heap*5.)*seed.z*seed.z, k*k);
+          q.z *= 1.-k;
+          light *= 1.-smoothstep(.0,.75,k);
+          w = mix(w,.55,k);
         }
-        if (leaf == 1) {
-          // Overlapping routes, rising against the current.
-          float b = floor(w*34.)/34.;
-          float y = .41 - 1.16*u*u + .34*cos(u*4.3+b*3.+drift*2.)
-            + (b-.5)*(.51+u*.31) + (.035+.43*pow(v,4.))*f;
-          return vec3(x,y,(1.-smoothstep(.84,1.32,abs(x)))*(.56+.86*w));
-        }
-        if (leaf == 2) {
-          // A lattice of value. When the account reaches the loss, the
-          // planes shear apart and fall at staggered, reversible speeds.
-          vec3 q = floor(source.xyz*32.)/31.-.5;
-          if (seed.x < .18) q.x = sign(q.x)*.5;
-          else if (seed.x < .36) q.y = sign(q.y)*.5;
-          else if (seed.x < .54) q.z = sign(q.z)*.5;
-          q += (seed.xyz-.5)*.017;
-          float drop = smoothstep(.0,1.,clamp((turn-.26*w-.08*seed.x)*1.56,.0,1.));
-          vec3 ink = projectInk(q*1.25,.44+.1*sin(.23*t),drift+.51);
-          float edges = step(.48,abs(q.x)) + step(.48,abs(q.y)) + step(.48,abs(q.z));
-          ink.z *= .43 + .98*edges;
-          ink.x += drop*(1.64*(seed.x-.5)+.16*sin(t+v*12.));
-          ink.y = mix(ink.y-.24*drop, .57+.21*f+.04*sin(13.*ink.x+t), drop*drop);
-          ink.z *= 1.-.53*drop;
-          return ink;
-        }
-        float r = .94+.032*f+.15*pow(w,6.);
-        vec3 pt = vec3(cos(a)*r,sin(a)*r,0.);
-        pt.xz = rot(floor(23.*u)*.137+drift)*pt.xz;
-        return projectInk(pt,-.43,.5*sin(drift));
+      } else if (part == 8.) {
+        float r = length(q.xy-c.xy);
+        q.xy = c.xy + (q.xy-c.xy)*(1. + .042*sin(t*.63 - r*5.));
+        w *= .72 + .5*sin(t*.63 - r*5. + 1.);
+      } else if (part == 10.) {
+        q.xy += vec2(-.2,.13)*fract(t*.55);
+        w *= 1.-smoothstep(.62,1.16,length(q.xy*vec2(.92,1.)));
+      } else if (part == 11.) {
+        q.y -= .02*max(0.,sin(t*1.9 + floor(q.x*4.9)*2.3 + floor(q.y*6.)));
+      } else if (part == 12.) {
+        // Out from the root, at the reader's pace.
+        float order = length((q.xy-c.xy)*vec2(.8,1.))*.56;
+        float grown = .2 + .98*smoothstep(.2,.5,stage.w);
+        float k = smoothstep(order-.02,order+.15,grown);
+        q.xy = c.xy + (q.xy-c.xy)*(.72+.28*k);
+        q.x += .016*sin(t*.7 + q.y*2.6 + q.z*4.)*(c.y-q.y);
+        w *= k;
+      } else if (part == 15.) {
+        float h = fract(seed.x + t*.62);
+        q.y += h*h*d.z*1.35; q.z = 0.;
+      } else if (part == 16.) {
+        q.x += (q.y+1.2)*.075*sin(t*.72 - floor((d.x+1.17)/.26)*.55);
+      } else if (part == 17.) {
+        // What is left when nothing is.
+        float k = smoothstep(.25,1.,turn);
+        q.xy = c.xy + rot((1.-k)*-.7)*(q.xy-c.xy)*(1.24-.24*k + .012*breath);
+        w *= .05 + .95*k;
+      } else if (part == 18.) {
+        float k = clamp(turn*1.75 - .4*seed.x - .34*(.6-q.y),0.,1.);
+        q.xy = c.xy + (q.xy-c.xy)*(1.+.013*breath);
+        q.x += k*(.55*(seed.y-.5) + .13*sin(q.y*7. + t*.6));
+        q.y -= k*k*(.42+.9*seed.z);
+        w *= (1.-k)*(1.-k*.4);
+      } else if (part == 19.) {
+        // Two cracks, then the echo off the lake.
+        float age = fract(t/5.6)*5.6 - .25*step(.55,seed.x);
+        float r = d.y*(1.-exp(-2.7*max(age,0.)));
+        q = vec3(c.xy + r*vec2(cos(d.x),.8*sin(d.x)) + .06*(seed.yz-.5)*(.2+r), -.1);
+        w *= step(0.,age)*exp(-2.6*max(age,0.));
+      } else if (part == 21.) {
+        q.xy = c.xy + (q.xy-c.xy)*(1.+.02*breath);
+        w *= 1.+.18*breath;
+      } else if (part == 22.) {
+        // The larger the wish, the taller the shadow.
+        q.xy = vec2(.05,.98) + (q.xy-vec2(.05,.98))*(.8 + .3*smoothstep(.22,.62,stage.w));
+        q.x += (.98-q.y)*.045*sin(t*.5 + q.y*.8);
+        q.xy += .008*vec2(sin(t+phase),cos(t*.8+phase));
+      } else if (part == 23.) {
+        float x = abs(q.x);
+        float speech = .3 + .7*sq(sin(t*.83 + d.z*13.));
+        q.y += speech*exp(-x*.7)*(.075*sin(x*17. - t*2.7 + d.z*20.) + .045*sin(x*31. - t*3.6));
+        q.y += d.z*x*1.5;
       }
-      if (scene == 2) {
-        if (leaf == 0) {
-          float coil = sin(3.*a+7.*u+.38*t);
-          float r = .16+.94*u*u+(.034+.19*u)*f+(.055+.12*u)*coil;
-          vec3 q = vec3(axis*r,.27*sin(4.*a+u*7.)+.084*f);
-          q.xy = rot(drift*1.53)*q.xy;
-          return projectInk(q,.67+.26*cos(.34*t),.54*sin(.27*t)+s)*vec3(1.,1.,1.-.63*u);
-        }
-        if (leaf == 1) {
-          // Twelve rests. Only the space between the lines breathes.
-          float n = floor(u*12.)/11.;
-          float r = .21 + n*(.73+.126*sin(t*.77-2.5*n+s)) + .013*f;
-          return vec3(axis*r*(1.+.018*cos(a*4.+n*5.+drift)), .32+.54*w);
-        }
-        if (leaf == 2) {
-          float k = w < .5 ? -1. : 1.;
-          float r = .64+.037*f+.16*pow(u,6.);
-          vec3 q = vec3(axis*r, .38*(u-.5));
-          q.xz = rot(k*(.53+.42*sin(drift*2.)))*q.xz;
-          q.x += k*(.35+.14*sin(.4*t+s));
-          return projectInk(q,.54,s*.71);
-        }
-        if (leaf == 3) {
-          float b = floor(w*41.)/41.;
-          float l = .28*b + drift;
-          vec3 q = vec3(.92*sin(2.*a+l),.61*cos(3.*a+l),.44*sin(5.*a+l));
-          return projectInk(q + .14*(u-.5) + f*.033,.43*sin(drift),s);
-        }
-        float r = .49+.56*pow(u,3.)+.052*f+turn*(.14+.41*w);
-        vec2 q = axis*r + .04*vec2(sin(4.*a+drift),cos(3.*a+drift));
-        return vec3(q,(1.-u*.66)*(1.-.49*turn));
-      }
-      if (scene == 3) {
-        if (leaf == 0) {
-          float age = mod(t + 1.2,6.6);
-          if (u < .14) {
-            float fall = smoothstep(1.7,3.65,age);
-            float h = (1.-smoothstep(3.6,3.73,age))*smoothstep(.0,1.1,age);
-            float r = .096*sqrt(w) * h;
-            return vec3(axis*r*vec2(1.,1.+fall*.7) + vec2(.022*f,-.63+.88*fall),h);
-          }
-          float since = mod(age+2.95,6.6);
-          float r = mix(.11,1.43,w);
-          float front = r-since*.58+.17;
-          float d = .11*sin(36.*front)*exp(-2.2*abs(front))*smoothstep(.0,.24,since);
-          float ridge = .5+.5*cos(r*48.-1.6*t);
-          vec2 q = axis*r*vec2(1.,.25+s*.22) + vec2(0.,.25+d+.018*f);
-          return vec3(q,(.13+.72*pow(ridge,6.)+abs(d)*9.)*(1.-smoothstep(.56,1.44,r)));
-        }
-        float r = .85 + .062*f;
-        vec3 circle = vec3(axis*r,.26*cos(3.*a+drift));
-        circle.xz = rot(u*tau+drift)*circle.xz;
-        return projectInk(circle,.96+.37*sin(t*.35),s);
-      }
-      if (scene == 8) {
-        // Wisps rising from the edge of the photographic emulsion.
-        float r = .79 + .37*u*u+.049*sin(a*4.+t*.18+u*4.)+.13*f;
-        return vec3(axis*r,(1.-u)*.66);
-      }
-      float b = floor(w*65.)/65.;
-      if (scene == 9) {
-        // A field, a seed and a slow unfurling.
-        float r = .16+.75*sqrt(u)+.026*f;
-        float phi = floor(u*1300.)*2.39996+drift;
-        vec3 q = vec3(r*cos(phi),r*sin(phi),.22*sin(5.*phi+4.*r+drift)+.064*f);
-        q.xy += .038*axis;
-        return projectInk(q,.53+float(leaf)*.46,.43*cos(drift));
-      }
-      if (scene == 10) {
-        float z = sin(x*3.+b*3.+drift*4.)*.52 + .17*cos(8.*x+b*5.-.52*t);
-        float h = z*(1.-.46*abs(x))+.32*(b-.5)+.027*f;
-        return vec3(x,h*(1.+.29*float(leaf)),(.64+.49*cos(b*7.))*(1.-smoothstep(.79,1.33,abs(x))));
-      }
-      if (scene == 11) {
-        float h = pow(abs(x),.63) * (.82*b + .23*sin(b*4.+drift+x));
-        return vec3(x,.45-h-.42*b+.035*f+.11*sin(x*3.+drift),(.49+.62*v)*(1.-smoothstep(1.02,1.33,abs(x))));
-      }
-      if (scene == 12) {
-        float k = w < .5 ? -1. : 1.;
-        float r = .68+.14*sin(3.*a+drift+u*2.)+.036*f;
-        vec3 q = vec3(axis*r,.26*cos(a*3.+drift)+.25*(u-.5));
-        q.xz = rot(k*(.8+.31*sin(2.*drift))) * q.xz;
-        q.x += k*.47;
-        return projectInk(q,.35,s*.44);
-      }
-      float h = fract(u+t*.063)*2.-1.;
-      float r = (.045+.88*pow(abs(h),1.7))*(.68+.32*w);
-      return projectInk(vec3(axis.x*r,h,axis.y*r)+.025*f,.35*cos(drift),drift);
+      if (!own) q.xz = rot(s*.3 + cursor.z*.07*cursor.x)*q.xz;
+      return vec4(q.xy*3.5/(3.5-q.z), .86+.3*q.z, w);
     }
 
     void main() {
@@ -514,6 +472,7 @@
       float angle = tau * v;
       float alpha = .26 + .82 * seed.z;
       float size = 1.05 + .92 * seed.y + 1.32 * pow(w,10.);
+      float shine = 0.;
       vec2 point;
       if (scene == 7) {
         // The same surface as the prologue, seen edge on. Two bands
@@ -532,30 +491,61 @@
         if (frame.x < frame.y) point.y *= 1.73;
         alpha *= (.48+.85*sq(fold))*smoothstep(.35,.87,length(point));
         size *= 1.22;
-      } else if (scene <= 3 || scene >= 8) {
-        vec3 art = drawing(int(stage.y));
-        if (stage.z < 1.) {
-          float z = smoothstep(.0,1.,clamp((stage.z-.19*seed.x)*1.24,.0,1.));
-          art = mix(drawing(int(stage.x)),art,z);
-          float scatter = sin(z*3.141593);
-          art.xy += scatter*(seed.xy-.5)*.76;
-          art.z *= 1.-.36*scatter;
-        }
-        point = art.xy;
-        point *= 1.+.26*(stage.w-.5);
-        point += cursor.z*.05*vec2(cursor.y,-cursor.x)*(w-.5);
-        alpha *= art.z*(.94+.21*sin(seed.x*7.+t*.9));
+      } else if (scene == 8) {
+        // Wisps rising from the edge of the photographic emulsion.
+        float r = .79 + .37*u*u+.049*sin(angle*4.+t*.18+u*4.)+.13*fuzz;
+        point = vec2(cos(angle),sin(angle))*r;
+        alpha *= (1.-u)*.66;
         size *= 1.16;
+      } else if (scene <= 3 || scene >= 9) {
+        float k = 1., la = 0., lb;
+        vec4 art = live(after,axisB,hipB,stage.y,lb);
+        if (stage.z < 1.) {
+          // The page is redrawn the way a brush would, from one side to the other.
+          k = smoothstep(.0,1.,clamp(stage.z*1.56 - .3*(art.x+1.3)/2.6 - .26*seed.x,.0,1.));
+          vec4 old = live(before,axisA,hipA,stage.x,la);
+          float lift = sin(k*3.141593);
+          art = mix(old,art,k);
+          art.xy += lift*(.17*vec2(sin(art.y*4.3+seed.y*2.+t),cos(art.x*3.7+seed.y*3.-t)) + .34*(seed.xy-.5));
+          art.w *= 1.-.3*lift;
+        }
+        shine = mix(la,lb,k);
+        point = art.xy;
+        point *= 1.+.1*(stage.w-.5);
+        alpha = art.w*art.z*(.93+.12*sin(seed.x*40.+t*1.3))*mix(1.,.82+.3*sin(t*.63+seed.y),shine);
+        size *= 1.06*(1.+.25*art.z-.2);
       } else if (scene == 4) {
-        // Two currents part around the words, then meet again.
-        float x = (u-.5)*6.6;
-        float band = floor(56.*v)/56.;
-        float bend = 1.2*sin(x*1.92 + band*2.7 + t*.24 + p*3.);
-        float layer = w < .37 ? -1. : 1.;
-        float y = layer*(.24*bend + .31*cos(x*2.55 - t*.28) + (band-.5)*.86);
-        point = vec2(x,y + .088*fuzz*pow(seed.x,2.) + .17*x);
-        alpha *= (.43+1.08*pow(w,3.))*smoothstep(.42,1.46,abs(x));
-        alpha *= .71 + .51*sq(sin(4.1*x + t*.33));
+        // Success, whole and shining. Then the middle gives way, and what
+        // is left in the hand is an outline and a thread of sand.
+        float P = passage;
+        float hole = 1.27*smoothstep(.31,.5,P);
+        float leave = smoothstep(.62,.95,P);
+        vec2 dir = vec2(cos(angle),sin(angle));
+        if (w < .035) {
+          float h = fract(seed.x*7. + t*(.08+.07*seed.z));
+          point = vec2((seed.y-.5)*(.2+.34*h) + .02*sin(h*7.+t+seed.z*6.), 1. + h*h*1.15);
+          alpha *= .8*smoothstep(.33,.43,P)*(1.-h)*(1.-leave);
+          shine = .55*(1.-h);
+        } else if (w < .34) {
+          float press = .5-.5*cos(angle+.7);
+          float r = 1. + (.006+.026*press)*fuzz + .005*sin(angle*3.+t*.4);
+          float gone = clamp(leave*1.7 - .5*seed.x - .35*(.5+.5*dir.x),0.,1.);
+          point = dir*r + gone*vec2(.9*seed.y+.2, -.5*seed.x + .2*sin(angle*3.));
+          alpha *= (.55 + .5*sq(sin(angle*.5+.6)))*(1.-gone);
+          shine = step(seed.y,.72)*(1.-.75*smoothstep(.36,.56,P));
+        } else {
+          float r = sqrt(u);
+          float fall = max(0.,hole - r + .05*(seed.x-.5));
+          fall *= step(.001,hole);
+          float swirl = .5+.5*sin(r*26. - angle*2. + 1.3*sin(angle*3.) - t*.3);
+          point = dir*r;
+          point.x += fall*.3*(seed.x-.5);
+          point.y += fall*fall*3.6 + fall*.25*seed.y;
+          alpha *= (1.1+.9*swirl)*(1.-smoothstep(.02,.34,fall));
+          size *= 1.32;
+          shine = step(seed.y,.93);
+        }
+        size *= 1.12;
       } else if (scene == 5) {
         // Dry garden. Raked ellipses pass around two rough stone islands.
         float side = u < .52 ? -1. : 1.;
@@ -579,14 +569,16 @@
         point = rot(rake)*point*(1. + .38*p);
         alpha *= narrow ? smoothstep(.68,1.18,length(point*vec2(1.,.76))) : smoothstep(.5,1.08,abs(point.x));
       } else {
-        float a = -.58 + 5.78*u + p*.38;
+        // One stroke, drawn as the page arrives. It ends where it began.
+        float a = -.58 + 5.78*u;
+        float front = 1.1*smoothstep(.12,.47,passage);
+        float tip = exp(-sq((front-u)*24.))*(1.-smoothstep(.4,.47,passage));
         float pressure = .5-.5*cos(a+.52);
         float r = 1.02 + .016*cos(3.*a+t*.32) + (.04 + .23*pressure)*fuzz*(.3+v);
-        point = vec2(cos(a),sin(a))*r*(1.-p*.22);
+        point = vec2(cos(a),sin(a))*r;
+        point += tip*.3*(seed.xy-.5);
         alpha *= (.49+.55*pressure)*(1.-smoothstep(.82,1.,u));
-      }
-      if (scene == 4 && frame.x < frame.y*1.21) {
-        point.y += sign(point.x) * 1.01;
+        alpha *= smoothstep(u-.01,u+.035,front)*(1.-.45*smoothstep(.5,.62,passage)) + tip*.4;
       }
       vec2 uv = point * unit / frame;
       alpha *= 1.-smoothstep(.36,.5,abs(uv.y));
@@ -596,19 +588,27 @@
       }
       if (scene < 4 || scene >= 8) alpha *= 1.-smoothstep(.38,.5,abs(uv.x));
       emitPoint(point, size, alpha, .0);
+      gold = shine;
     }
   `;
 
   const fragment = `#version 300 es
     precision highp float;
-    in float intensity, hue, soft;
+    in float intensity, hue, soft, gold;
+    uniform vec4 warm;
     out vec4 color;
     void main() {
       vec2 d = gl_PointCoord*2.-1.;
       float r = dot(d,d);
       float core = exp(-3.8*r) + .17*(1.-smoothstep(.05,1.,r));
       vec3 tint = mix(vec3(.85,.92,1.), vec3(1.,.94,.82), hue);
-      color = vec4(tint * intensity * mix(core,exp(-4.*r),soft),1.);
+      // Ink is neutral. Only the light keeps a colour, and it never pools.
+      tint = mix(tint,vec3(.94),warm.w);
+      tint = mix(tint,warm.rgb,gold);
+      float a = intensity * mix(core,exp(-4.*r),soft);
+      // Ink adds up. Light is laid over it like gold leaf, so it stays gold.
+      float leaf = gold*min(1.,a*1.25);
+      color = vec4(tint * mix(a,min(1.,a*1.25),gold),leaf);
     }
   `;
 
@@ -628,7 +628,7 @@
       return null;
     }
     const uniforms = {};
-    for (const name of ['scene','frame','origin','unit','scale','time','passage','verse','cursor','tap','stage','turn','plate','spacing']) {
+    for (const name of ['scene','frame','origin','unit','scale','time','passage','verse','cursor','tap','stage','axisA','axisB','hipA','hipB','plate','spacing','warm']) {
       uniforms[name] = gl.getUniformLocation(program,name);
     }
     return { program, uniforms };
@@ -644,7 +644,7 @@
     const {program, uniforms: u} = shaders;
     gl.useProgram(program);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER,makeField(budget,isInk),gl.STATIC_DRAW);
     for (let n=0; n<2; n++) {
@@ -652,6 +652,20 @@
       gl.vertexAttribPointer(n,4,gl.FLOAT,false,32,16*n);
     }
     let loaded = false;
+    // Each page of the story is a cloud of its own. Two are bound at a time,
+    // and every grain knows where it stands in both.
+    const clouds = new Map();
+    function bind(slot, page) {
+      let buffer = clouds.get(page.name);
+      if (buffer) gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      else {
+        clouds.set(page.name,buffer = gl.createBuffer());
+        gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+        gl.bufferData(gl.ARRAY_BUFFER,page.data,gl.STATIC_DRAW);
+      }
+      gl.enableVertexAttribArray(slot);
+      gl.vertexAttribPointer(slot,4,gl.FLOAT,false,0,0);
+    }
     return (view, now, passage, focus) => {
       const {width, height, pose, scene, pointer, tap, ctx} = view;
       if (gl.isContextLost() || view.plate?.[3] >= .99) return;
@@ -663,8 +677,18 @@
       gl.clear(gl.COLOR_BUFFER_BIT);
       if (scene) {
         gl.uniform1i(u.scene,scene);
-        gl.uniform4f(u.stage,view.from,view.leaf,view.blend,view.progress);
-        gl.uniform1f(u.turn,view.turn);
+        gl.uniform4f(u.stage,view.oldTurn,view.turn,view.blend,view.progress);
+        const night = scene === 7 || scene >= 9;
+        // On paper the canvas is a negative, so its light is stored as blue.
+        gl.uniform4f(u.warm,night ? 1 : .19,night ? .78 : .41,night ? .42 : .83,1);
+        if (view.names) {
+          const old = cloud(view,view.from), page = cloud(view,view.leaf);
+          bind(3,old); bind(4,page);
+          gl.uniform4fv(u.axisA,old.axis); gl.uniform4fv(u.axisB,page.axis);
+          gl.uniform3fv(u.hipA,old.hip); gl.uniform3fv(u.hipB,page.hip);
+        } else {
+          gl.disableVertexAttribArray(3); gl.disableVertexAttribArray(4);
+        }
       }
       gl.uniform2f(u.frame,width,height);
       gl.uniform2f(u.origin,pose[0],pose[1]);
@@ -673,6 +697,7 @@
       gl.uniform1f(u.time,now);
       gl.uniform1f(u.passage,passage);
       if (!scene) {
+        gl.uniform4f(u.warm,1,.74,.36,0);
         if (portrait && !loaded) {
           gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
           gl.bufferData(gl.ARRAY_BUFFER,portrait,gl.STATIC_DRAW);
@@ -698,12 +723,36 @@
     };
   }
 
+  // A phone never needs the finest grain, so do not make it.
+  const grains = min(screen.width,screen.height) < 600 ? 15000 : 46000;
+  // Zones open on the numeral of the chapter, so their pages are offset by one.
+  const cloud = (view, leaf) =>
+    kuScenes.build(view.names[max(0,min(view.names.length-1,leaf + view.lead))],grains,photo);
+
   const views = new Map();
   const plate = document.createElement('canvas');
   const compact = matchMedia('(max-aspect-ratio: 9/10), (max-width: 719px) and (orientation: portrait)');
   const small = matchMedia('(max-width: 760px)');
   const budget = 112000;
   let drawSky, drawInk, frame = 0, verse = 0;
+  // Paint the pages of a chapter while nothing else is happening, just ahead
+  // of the reader, so that no page has to be made in the middle of a scroll.
+  const idle = window.requestIdleCallback || (work => setTimeout(work,60));
+  function prepare(view) {
+    const queue = view.names.map((_,i) => i-view.lead);
+    const next = () => {
+      if (!queue.length) return;
+      cloud(view,queue.shift());
+      idle(next);
+    };
+    idle(next);
+  }
+  const ahead = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) {
+      ahead.unobserve(entry.target);
+      prepare(views.get(entry.target));
+    }
+  },{rootMargin:'160% 0px'});
   const enabled = () => root.dataset.motion === 'on';
   const canTrack = 'ViewTimeline' in window && window.CSS?.px &&
     CSS.supports('(animation-timeline: view()) and (animation-range: exit 0% exit 100%)');
@@ -786,15 +835,16 @@
     const radius = portrait ? min(width*.389, height*.192) : min(width*.244,height*.314);
     const unit = !scene ? radius : scene === 8 ? width*.37
       : scene <= 3 || scene >= 9 ? min(width/2.72,height/2.46)
+      : scene === 4 ? min(width*.43,height*.365)
       : scene === 6 ? width*.398 : scene === 5 && width < height*1.18
         ? min(width/3.75,height/4.55) : min(width/5.1,height*.79);
     const scale = !scene ? max(.86, (unit/242)**.73) : max(.84, min(1.7,density*.84));
     view.home = portrait ? [.5, .661] : [.645, .463];
-    view.pose = [.5, .5, unit, scale];
+    view.pose = [...(scene ? [.5, .5] : view.home), unit, scale];
     if (!scene) view.count = small.matches ? 55000 : budget;
     else if (scene === 6) view.count = 19000;
     else if (scene === 8) view.count = 16000;
-    else if (scene <= 3 || scene >= 9) view.count = min(46000,max(8500,Math.round(unit*unit*1.56/(density*density))));
+    else if (scene <= 3 || scene >= 9) view.count = min(grains,max(8500,Math.round(unit*unit*1.56/(density*density))));
     else view.count = small.matches ? 31000 : 68000;
     view.radius = unit;
     if (!scene && registered) {
@@ -816,17 +866,25 @@
     view.dirty = true;
   }
 
+  function position(element) {
+    const box = element.getBoundingClientRect();
+    return clamp((innerHeight-box.top)/(innerHeight+box.height));
+  }
+
   function draw(view, dt) {
     const {scene, target, pointer, pose, timeline, start, home} = view;
     const animated = enabled();
     if (animated) view.clock += dt;
     else view.clock = scene === 3 ? .1 : 4;
     const now = view.clock;
-    const progress = timeline?.currentTime?.value / 100;
+    // Without view timelines, the same position is read from the layout.
+    const progress = timeline ? timeline.currentTime?.value / 100 : scene ? position(view.subject) : NaN;
     let passage = scene ? .5 : animated ? travel : 0;
     if (animated && Number.isFinite(progress)) {
       passage = scene ? progress : clamp((progress - start) / max(.02,1 - 2*start));
     }
+    // Where the lines cannot wait for the picture, the picture goes first.
+    if (scene === 4 && !canTrack) passage = max(.5,passage);
     if (!scene) {
       if (registered && animated) {
         const f = clamp((scrollY-view.scrollStart)*view.density/view.run);
@@ -842,13 +900,13 @@
     const ease = 1-exp(-7*dt);
     if (view.pages) {
       const page = view.pages[view.leaf];
-      const value = page?.timeline?.currentTime?.value;
+      const value = page?.timeline ? page.timeline.currentTime?.value : page && position(page.piece)*100;
       const progress = Number.isFinite(value) ? value/100 : .5;
       const pivot = page?.turn?.currentTime?.value;
       const turn = Number.isFinite(pivot) ? clamp((pivot-16)/25) : page?.passed ? 1 : 0;
       view.progress += (progress-view.progress)*ease;
       view.turn += (turn-view.turn)*ease;
-      view.blend = min(1, view.blend + dt / 1.45);
+      view.blend = min(1, view.blend + dt / 1.7);
     } else view.progress = passage;
     if (!animated) {
       view.blend = 1;
@@ -922,12 +980,12 @@
     const view = {
       scene, canvas, subject, timeline:trackPage(subject), ctx:scene ? canvas.getContext('2d',{alpha:false}) : null,
       pointer:[0,0,0], target:[0,0,0], tap:[0,0,-10], clock:0, last:0,
-      from:0, leaf:0, blend:1, progress:.5, turn:0
+      from:0, leaf:0, blend:1, progress:.5, turn:0, oldTurn:0, names:kuScenes.zones[scene], lead:subject.matches('.zone') ? 1 : 0
     };
     if (subject.matches('.zone, .cluster')) {
       view.pages = Array.from(subject.querySelectorAll('.fragment'), piece => {
         const pivot = piece.querySelector('[data-turn]');
-        const page = {timeline:trackPage(piece),turn:trackPage(pivot)};
+        const page = {piece,timeline:trackPage(piece),turn:trackPage(pivot)};
         if (pivot && !page.turn) {
           new IntersectionObserver(([entry]) => {
             page.passed = entry.isIntersecting || entry.boundingClientRect.top < 0;
@@ -937,7 +995,11 @@
       });
       canvas.addEventListener('readingchange', event => {
         if (view.leaf === event.detail) return;
-        view.from = view.blend < .5 ? view.from : view.leaf;
+        if (view.blend >= .5) {
+          view.from = view.leaf;
+          view.oldTurn = view.turn;
+        }
+        view.turn = 0;
         view.leaf = event.detail;
         view.blend = enabled() && view.visible && view.from !== view.leaf ? 0 : 1;
         view.dirty = true;
@@ -947,6 +1009,7 @@
     if (scene && !view.ctx) return;
     views.set(canvas,view);
     visible.observe(canvas);
+    if (view.names) ahead.observe(canvas);
     function point(event) {
       if (!enabled() || !view.width) return;
       const target = view.target;

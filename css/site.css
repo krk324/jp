@@ -203,7 +203,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 }
 .stardust { mix-blend-mode: screen; }
 .sky:has(.ready) .horizon { opacity: 0; animation: none; }
-.js-ready .horizon { animation: darken .46s ease .33s backwards; }
+.js-ready .horizon { animation: darken .46s ease 1.6s backwards; }
 .hero:not(.in-view) #scroll-indicator path { animation-play-state: paused; }
 .scene::after {
   content: ''; position: absolute; inset: 0;
@@ -562,7 +562,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 .ink-field {
   pointer-events: none; position: absolute; display: block;
   inset: 0; width: 100%; height: 100%; opacity: 0;
-  filter: invert(1) grayscale(1); mix-blend-mode: multiply;
+  filter: invert(1); mix-blend-mode: multiply;
 }
 .ink-field.ready { opacity: 1; }
 .vignette:has(.ready) img { visibility: hidden; }
@@ -576,7 +576,6 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
 .homecoming .ink-field {
   inset: auto; width: min(91vw, 73svh, 760px); height: auto; aspect-ratio: 1;
 }
-.homecoming .ink-field.ready + .breath-circle { opacity: .19; }
 
 .breath p { position: relative; }
 .homecoming .breath-frame { min-height: clamp(530px, 96svh, 1070px); }
@@ -589,7 +588,6 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   letter-spacing: .23em; white-space: nowrap; line-height: 1; margin-top: -.75em;
 }
 @media (max-width: 760px) {
-  .breath.crossing .ink-field { width: 146%; left: -23%; }
   .crossing p { text-shadow: 0 0 3px var(--paper), 0 0 11px var(--paper); }
   .breath.clearing p { text-shadow: 0 0 10px var(--paper), 0 0 7px var(--paper); }
 
@@ -603,12 +601,13 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   --ink: #f5f4f1;
   background: var(--night); color: var(--ink);
   padding-bottom: clamp(100px, 12vw, 180px);
-  scroll-margin-top: calc(-1 * clamp(72px, 11svh, 136px));
+  scroll-margin-top: calc(-68svh - clamp(72px, 11svh, 136px));
 }
 .chapter {
   width: 100%; position: relative; display: flex; flex-direction: column; gap: 24px;
   align-items: center; justify-content: center; isolation: isolate;
   min-height: clamp(510px, 87svh, 1050px);
+  background: var(--night);
 }
 .chapter-sub, .chapter-title { text-shadow: 0 0 13px var(--night), 0 0 6px var(--night); }
 .chapter-sub { font-size: 14px; letter-spacing: .32em; color: var(--muted); }
@@ -621,16 +620,11 @@ a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline
   z-index: -1; mix-blend-mode: screen; opacity: 0; transition: opacity 1.25s ease-in;
 }
 .chapter .tide.ready { opacity: .91; }
-@supports (animation-timeline: view()) and (animation-range: exit 0% exit 100%) {
-  @keyframes into-night { from { transform: translateY(0); } to { transform: translateY(-100%); } }
-  [data-motion="on"] .chapter { overflow: clip; view-timeline-name: --nightfall; view-timeline-inset: 0; }
-  [data-motion="on"] .chapter::before {
-    content: ''; position: absolute; inset: 0 0 -24%; z-index: 1;
-    background: linear-gradient(var(--paper) 46%, transparent);
-    pointer-events: none; animation: into-night linear both;
-    animation-timeline: --nightfall;
-    animation-range: entry 3% exit 8%;
-  }
+/* Dusk, between the house and the night's work. */
+.practices { --dusk: 68svh; }
+.practices::before {
+  content: ''; display: block; height: var(--dusk);
+  background: linear-gradient(in oklab, var(--paper), #e4d9c6 24%, #a3937f 46%, #4d4745 70%, var(--night));
 }
 .cluster {
   display: grid; grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
@@ -851,7 +845,8 @@ html:has(.ox-gallery[open]) { overflow: hidden; }
     min-height: 188vh;
     min-height: 188svh;
   }
-  [data-motion="on"] .homecoming { min-height: 168vh; min-height: 168svh; }
+  [data-motion="on"] .crossing { min-height: 248vh; min-height: 248svh; }
+  [data-motion="on"] .homecoming { min-height: 220vh; min-height: 220svh; }
   [data-motion="on"] .breath .breath-frame {
     position: sticky; top: 0;
     min-height: 100vh; min-height: 100svh;
@@ -866,16 +861,15 @@ html:has(.ox-gallery[open]) { overflow: hidden; }
     from { opacity: 0; transform: translateY(1.15em); }
     to { opacity: 1; transform: none; }
   }
-  @keyframes settle {
-    from { scale: 1.4; rotate: -8deg; }
-    62% { scale: 1; rotate: 0deg; }
-    to { scale: .86; rotate: 5deg; }
-  }
+  /* The stroke runs once around the paper, and the ox is there at the end of it. */
+  @keyframes paint-circle { from { --sweep: -14deg; } to { --sweep: 374deg; } }
+  @keyframes wet-circle { from { opacity: .3; } to { opacity: 1; } }
   [data-motion="on"] .breath { view-timeline-name: --pause; view-timeline-inset: 0; }
   [data-motion="on"] .homecoming .breath-circle {
-    animation: settle linear both;
-    animation-timeline: --pause;
-    animation-range: cover 4% cover 96%;
+    mask-image: conic-gradient(from 55deg, #000 var(--sweep), transparent calc(var(--sweep) + 14deg));
+    animation: paint-circle cubic-bezier(.4,.1,.45,1) both, wet-circle linear both;
+    animation-timeline: --pause, --pause;
+    animation-range: cover 12% cover 47%, cover 40% cover 56%;
   }
 
   /* Each line has its own entrance. All ink is solid by the first held frame. */
@@ -890,22 +884,26 @@ html:has(.ox-gallery[open]) { overflow: hidden; }
   [data-motion="on"] .clearing p span:last-child {
     animation-range: entry 68% entry 100%;
   }
+  /* These two hold still long enough for the picture to speak first. */
+  [data-motion="on"] .breath.crossing p { animation-range: cover 41% cover 46%; }
+  [data-motion="on"] .breath.crossing p + p { animation-range: cover 49% cover 54%; }
+  [data-motion="on"] .breath.homecoming p { animation-range: cover 41% cover 50%; }
   [data-motion="on"] .crossing .breath-mark {
     animation: draw-rule ease-out both;
     animation-timeline: --pause;
-    animation-range: entry 27% entry 51%;
+    animation-range: cover 35% cover 41%;
   }
   [data-motion="on"] .crossing .breath-mark::after {
     animation: falling-ink ease-in both;
     animation-timeline: --pause;
-    animation-range: entry 29% entry 60%;
+    animation-range: cover 37% cover 46%;
   }
   [data-motion="on"] .crossing .breath-mark::before {
     content: ''; position: absolute; border: 1px solid currentColor; border-radius: 50%;
     width: 148px; height: 21px; left: -74px; top: calc(100% - 10px);
     animation: water-ring ease-out both;
     animation-timeline: --pause;
-    animation-range: entry 50% entry 92%;
+    animation-range: cover 44% cover 54%;
   }
 }
 
@@ -1182,7 +1180,7 @@ html:has(.ox-gallery[open]) { overflow: hidden; }
   }
   .cluster-head .ink-field {
     position: relative; width: 120%; height: min(35vw,46svh,554px);
-    filter: grayscale(1); mix-blend-mode: screen;
+    filter: none; mix-blend-mode: screen;
   }
   .cluster-head:has(.ready) .cluster-mark { display: none; }
   .cluster-head:not(:has(.ready)) .ink-field { position: absolute; }
@@ -1255,7 +1253,7 @@ html:has(.ox-gallery[open]) { overflow: hidden; }
   .folio a { width: clamp(29px,8vw,42px); font-size: 12px; height: 40px; }
   .folio a::after, .folio a[aria-current]::before { width: 17px; }
   .stories .fragment { padding: 8svh 0; min-height: 59svh; }
-  .stories .fragment:first-child { padding-top: 5svh; }
+  .stories :is(.fragment:first-child,.frontispiece + .fragment) { padding-top: 5svh; }
   :is(.stories,.cluster) :is(.fragment-toggle,a) { scroll-margin-top: calc(var(--plate) + 40px); }
   .stories .fragment-toggle { gap: 14px 8px; }
   .stories .fragment-toggle::before { font-size: 15px; }
@@ -1382,7 +1380,7 @@ html:not([data-motion="on"]) *, html:not([data-motion="on"]) *::before, html:not
   .js-ready .frag-inner { opacity: 1; transform: none; }
   .js-ready .fragment-detail { grid-template-rows: 1fr; visibility: visible; }
   .breath .breath-frame, .chapter { min-height: 160px; }
-  .chapter::before, .travel-track { display: none; }
+  .practices::before, .travel-track { display: none; }
   .breath-circle { display: none; }
   .vignette:has(.ready) img { visibility: visible; }
   .zone-head { position: static; }
@@ -1510,4 +1508,21 @@ html.entering-contact { scroll-behavior: auto; }
   .walk-invite, .walk-label, .walk-description { color: #111; background: none; }
   .walk-invite { min-height: 0; break-inside: avoid; }
   .walk-copy { width: auto; padding: 0 !important; }
+}
+
+
+/* 旅人と光。The paper is a cold white while he chases, dusk while he looks
+   inward, and warm once he is home. One slow change, never a hard cut. */
+@property --paper { syntax: '<color>'; inherits: true; initial-value: #f8f7f4; }
+@property --sweep { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
+@media screen {
+  html[data-motion="on"] { transition: --paper 2.2s ease; }
+  html[data-motion="on"][data-chapter="1"] { --paper: #f4f5f5; }
+  html[data-motion="on"][data-chapter="2"] { --paper: #f1f0ee; }
+  html[data-motion="on"][data-chapter="3"] { --paper: #f9f5ec; }
+  html[data-motion="on"]:is([data-chapter="4"],[data-chapter="5"]) { --paper: #f9f7f1; }
+
+  /* A page of silence with one, two or three strokes on it. */
+  [data-motion="on"] .frontispiece { height: 80svh; }
+  @media (max-width: 760px) { [data-motion="on"] .frontispiece { height: 46svh; } }
 }

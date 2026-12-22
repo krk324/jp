@@ -161,7 +161,24 @@
       rail.setAttribute('aria-labelledby', section.getAttribute('aria-labelledby'));
       head.append(rail);
     }
-    let current = -1;
+    let current;
+    const turnTo = i => {
+      if (i === current) return;
+      if (rail) {
+        rail.children[current]?.removeAttribute('aria-current');
+        rail.children[i]?.setAttribute('aria-current', 'step');
+      }
+      current = i;
+      canvas.dispatchEvent(new CustomEvent('readingchange', {detail: i}));
+    };
+    // Every chapter opens on its numeral, one brushstroke at a time.
+    if (head) {
+      const opening = document.createElement('div');
+      opening.className = 'frontispiece';
+      opening.setAttribute('aria-hidden', 'true');
+      section.querySelector('.stories').prepend(opening);
+      leaves.set(opening, () => turnTo(-1));
+    }
     pieces.forEach((piece, i) => {
       if (head) {
         const link = document.createElement('a');
@@ -188,15 +205,9 @@
         });
         rail.append(link);
       }
-      leaves.set(piece, () => {
-        if (i === current) return;
-        rail?.children[current]?.removeAttribute('aria-current');
-        current = i;
-        rail?.children[i]?.setAttribute('aria-current', 'step');
-        canvas.dispatchEvent(new CustomEvent('readingchange', {detail: i}));
-      });
+      leaves.set(piece, () => turnTo(i));
     });
-    leaves.get(pieces[0])();
+    turnTo(head && moving ? -1 : 0);
   }
 
   let focusObserver;
@@ -214,8 +225,10 @@
   function measure() {
     offsets = chapters.map(chapter => chapter.getBoundingClientRect().top + scrollY);
     labelOffsets = labels.map(label => label.offsetTop + (label.offsetHeight - index.offsetHeight) / 2);
-    nightStart = practices.getBoundingClientRect().top + scrollY;
-    nightEnd = nightStart + practices.offsetHeight;
+    const night = practices.getBoundingClientRect();
+    // The labels change over halfway through dusk.
+    nightStart = night.top + scrollY + innerHeight * .34;
+    nightEnd = night.bottom + scrollY;
     // The portrait overlaps the last viewport of the sky.
     heroHeight = offsets[0] - parseFloat(getComputedStyle(chapters[0]).marginTop);
     scrollRange = Math.max(0, root.scrollHeight - innerHeight);
@@ -238,6 +251,8 @@
     if (scrollRange && y >= scrollRange - 4) active = links.length - 1;
     if (reading !== active) {
       reading = active;
+      // The paper warms as the story comes home.
+      root.dataset.chapter = active;
       links.forEach((link, index) => {
         if (index === active) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
