@@ -90,6 +90,7 @@ main { position: relative; z-index: 1; }
   .film .opening .lead { left: 26px; top: 92px; font-size: clamp(14px, 3.75vw, 18px); line-height: 2.05; letter-spacing: .1em; }
   .film .enter { left: 0; bottom: 4svh; padding: 4px 22px 4px 26px; color: #fff; background: rgba(16, 17, 22, .72); }
   .closing .title { width: 100%; }
+  .film #return .say.left { left: auto; right: var(--side); }
   .film .closing { align-items: flex-start; padding-top: 60svh; }
   .closing .title br { display: none; }
   header { font-size: 12px; letter-spacing: .08em; }
