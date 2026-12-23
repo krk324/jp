@@ -470,6 +470,8 @@ function hum() {
   S.pad = gain(); S.padAt = filter('lowpass', 1600, .5, S.pad); S.notes = [146.8, 220, 277.2, 329.6, 440].map(f => { const g = gain(0, S.padAt); tone(f, g, .7, 'triangle'); tone(f * 1.003, g, .5); return g; });
   for (const k of ['low', 'press', 'warm', 'heart', 'city', 'high', 'shout', 'far', 'down']) S[k] = gain();
   chord([[54.8, .5], [55.3, .5], [82.3, .22]], S.low);
+  // The same dark, higher up, where a phone can still say it.
+  chord([[219.2, .10], [220.1, .10], [329.1, .07], [438.6, .05], [659, .025]], S.low);
   chord([[92.5, .3], [98.4, .3], [139.1, .2], [196.2, .1], [207.9, .1]], S.press, 'triangle');
   chord([[98, .32], [146.8, .24], [196, .16], [246.9, .12], [293.7, .07]], S.warm);
   chord([[440, .4], [660, .3], [880, .2], [1320, .08]], S.city);
@@ -530,12 +532,12 @@ function listen(s, time) {
   const S = sound, now = S.ac.currentTime, to = (g, v, t = .16) => g.setTargetAtTime(v, now, t), at = (...k) => along(s, k);
   const beat = (time * .92) % 1, thump = exp(-beat * 16) + (beat > .28 ? .6 * exp(-(beat - .28) * 18) : 0);
   const shut = max(along(s, track.lids), blink(s, 6.70, BLINK, 6.70 + BLINK * 6), blink(s, 11.03, AGE, 11.03 + AGE * 5.6));
-  to(S.all.gain, .55, performance.now() - since < 4000 ? 1.4 : .12);
+  to(S.all.gain, .85, performance.now() - since < 2500 ? .7 : .12);
   to(S.wall.gain, (1 - .8 * shut) * at(1.3, 1, 1.8, .35, 2.4, .2, 2.5, 0, 4.26, 0, 4.36, .9, 4.95, .8, 4.99, 0, 5.43, 0, 5.94, .6, 5.99, .1, 6.05, .7, 6.96, .6, 7, 0, 14, 0, 14.3, .7, 15.6, .8, 15.95, .5, 16, .7));
   to(S.cut.frequency, at(1.3, 5000, 1.8, 700, 4.26, 2600, 4.5, 6000, 4.95, 1800, 5.43, 300, 5.94, 5000, 14, 600, 14.4, 5000, 15.5, 5000, 15.8, 900));
-  to(S.pad.gain, at(1.0, 0, 1.6, .055, 2.44, .075, 2.52, .012, 2.535, 0), .06);
+  to(S.pad.gain, at(.6, .075, 1.6, .085, 2.44, .085, 2.52, .012, 2.535, 0), .06);
   to(S.padAt.frequency, at(1.6, 1500, 2.44, 1500, 2.52, 160));
-  S.notes.forEach((g, i) => to(g.gain, max(0, sin(time * .21 + i * 1.9)) ** 2 * .6, .5));
+  S.notes.forEach((g, i) => to(g.gain, .10 + max(0, sin(time * .21 + i * 1.9)) ** 2 * .55, .5));
   to(S.down.gain, at(2.655, 0, 2.70, .05, 2.79, .16, 2.86, 0), .04); to(S.fallTone.frequency, at(2.66, 170, 2.78, 90, 2.86, 26), .05);
   // The word itself comes in complete silence.
   to(S.low.gain, at(3.42, 0, 3.7, .12, 3.94, .22, 3.99, 0, 4.04, .12, 4.24, .10, 4.26, 0, 4.99, 0, 5.05, .14, 5.42, .03, 5.5, 0, 6.53, 0, 6.56, .28, 6.69, .1, 6.71, 0, 9, 0, 9.06, .16, 9.5, .10, 9.6, 0, 9.66, 0, 9.72, .34, 9.92, .08, 10, 0, 11.98, 0, 12.1, .12, 12.48, .20, 12.52, 0));
@@ -544,11 +546,13 @@ function listen(s, time) {
   to(S.press.gain, at(12.1, 0, 12.35, .04, 12.49, .09, 12.515, 0), .05);
   to(S.city.gain, at(11.34, 0, 11.38, .022, 11.74, .026, 11.88, 0));
   // 叫び。 It rises past the voice, past hearing, and then there is only the ringing.
-  to(S.shout.gain, at(7.65, 0, 7.70, .26, 7.88, .52, 7.955, 0), .05);
+  to(S.shout.gain, at(7.65, 0, 7.70, .15, 7.88, .28, 7.955, 0), .05);
   S.cords.forEach((o, i) => to(o.frequency, at(7.65, 190, 7.76, 330, 7.90, 560, 7.95, 1500) * (1 + i * .012 + .02 * sin(time * (31 + i * 5))), .03));
   to(S.high.gain, at(7.88, 0, 7.95, .030, 8.08, .010, 8.6, .008, 8.95, 0), .1); to(S.ring.frequency, at(7.88, 1800, 7.96, 5200, 8.9, 6300), .08); to(S.ring2.frequency, at(7.88, 1806, 7.96, 5207, 8.9, 6309), .08);
-  to(S.air.gain, at(7.02, 0, 7.12, .05, 7.6, .07, 7.65, 0, 9.16, 0, 9.3, .09, 9.46, .07, 9.62, 0, 9.66, 0, 9.72, .10, 9.92, 0, 6.53, 0) * (s < 7.7 ? .3 + .7 * abs(sin(time * 5.3) * sin(time * 3.1 + 1)) : 1) + (s > 6.54 && s < 6.70 ? .06 : 0), .06);
-  to(S.airAt.frequency, s < 6.8 ? 420 : s < 8 ? 1700 : s < 9.65 ? 2600 : 150);
+  to(S.air.gain, at(7.02, 0, 7.12, .05, 7.6, .07, 7.65, 0, 9.16, 0, 9.3, .09, 9.46, .07, 9.62, 0, 9.66, 0, 9.72, .10, 9.92, 0) * (s < 7.7 ? .3 + .7 * abs(sin(time * 5.3) * sin(time * 3.1 + 1)) : 1) + (s > 6.54 && s < 6.70 ? .06 : 0)
+    // Leaves, outside the window.
+    + (1 - shut) * (1 + .6 * sin(time * .37)) * at(4.26, 0, 4.4, .034, 4.9, .030, 4.99, 0, 5.6, 0, 5.94, .03, 6.5, .03, 6.53, 0, 6.70, 0, 6.72, .03, 6.96, .02, 6.99, 0, 14.1, 0, 14.5, .026, 14.9, .02, 15.2, .012, 15.95, .012, 16, .018), .06);
+  to(S.airAt.frequency, s < 6.53 ? 2300 : s < 6.70 ? 420 : s < 6.99 ? 2300 : s < 8 ? 1700 : s < 9.65 ? 2600 : s < 11 ? 150 : 2300);
   to(S.far.gain, at(14.02, 0, 14.12, .022, 14.34, .055, 14.55, .030, 14.72, 0), .25);
   to(S.siren.frequency, ((performance.now() / 1300) % 1 < .5 ? 960 : 770) * at(14.1, 1.03, 14.36, 1.0, 14.6, .95), .012);
 }
