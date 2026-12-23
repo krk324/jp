@@ -1,4 +1,4 @@
-@font-face { font-family: 'Experience Mincho'; src: url('./mincho.woff2?v=f11482ff31d6') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Experience Mincho'; src: url('./mincho.woff2?v=d64c3f470d9a') format('woff2'); font-weight: 400; font-display: swap; }
 
 :root {
   --ink: #e9e7e3; --shade: 4, 5, 10;
@@ -28,6 +28,10 @@ header {
 }
 header a, header button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; border: 0; text-decoration: none; cursor: pointer; }
 header a { font-size: 16px; }
+/* どちらの体験にいるか */
+header .which { display: flex; gap: clamp(14px, 1.8vw, 26px); }
+header .which a { font-size: inherit; opacity: .72; }
+header .which a[aria-current] { opacity: 1; text-decoration: underline; text-underline-offset: .5em; text-decoration-thickness: 1px; }
 header div { display: flex; gap: clamp(18px, 2.4vw, 34px); }
 header button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: .5em; text-decoration-thickness: 1px; }
 .gone header:not(:hover, :focus-within), .gone .progress { opacity: 0; }
@@ -58,7 +62,7 @@ main { position: relative; z-index: 1; }
 .film .opening .title { height: 100svh; }
 .film .opening h1 {
   --size: clamp(40px, min(6.2vw, 10.2svh), 108px);
-  position: absolute; top: 14svh; left: calc(clamp(40px, 7vw, 130px) + clamp(15px, 1.28vw, 20px) * 9); writing-mode: vertical-rl; white-space: nowrap;
+  position: absolute; top: 14svh; left: calc(clamp(40px, 7vw, 130px) + clamp(15px, 1.28vw, 20px) * 11); writing-mode: vertical-rl; white-space: nowrap;
   font-size: var(--size); line-height: 1.34; letter-spacing: .06em;
 }
 .film .opening h1 span + span { padding-top: 1.1em; }
@@ -66,6 +70,7 @@ main { position: relative; z-index: 1; }
   position: absolute; left: clamp(40px, 7vw, 130px); top: 15svh; white-space: nowrap;
   writing-mode: vertical-rl; font-size: clamp(15px, 1.28vw, 20px); line-height: 2.3; letter-spacing: .14em;
 }
+.lead b { display: block; font-weight: 400; font-size: 1.25em; }
 .enter { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; letter-spacing: .12em; text-decoration: none; }
 .film .enter { position: absolute; left: clamp(40px, 7vw, 130px); bottom: 5svh; }
 .film .enter::after { content: ''; width: 1px; height: 46px; margin-left: 18px; background: currentColor; transform-origin: top; animation: fall 3.4s cubic-bezier(.6, 0, .2, 1) infinite; }
@@ -97,6 +102,7 @@ main { position: relative; z-index: 1; }
 }
 
 @media (max-height: 540px) and (orientation: landscape) {
+  header .which { margin-left: auto; margin-right: clamp(20px, 4vw, 40px); }
   .film .opening .lead { font-size: min(15px, 3.6svh); }
   .film .enter { left: auto; right: var(--side); padding: 0 18px; color: #fff; background: rgba(16, 17, 22, .72); }
   .film .say { top: 48px; font-size: min(18px, 3.4svh); }
