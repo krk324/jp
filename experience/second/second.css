@@ -1,0 +1,116 @@
+@font-face { font-family: 'Experience Mincho'; src: url('./mincho.woff2?v=f11482ff31d6') format('woff2'); font-weight: 400; font-display: swap; }
+
+:root {
+  --ink: #e9e7e3; --shade: 4, 5, 10;
+  --side: clamp(22px, 5vw, 80px);
+  color-scheme: dark; background: #0b0b0e; color: var(--ink);
+  font-family: 'Experience Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+body { margin: 0; overflow-x: hidden; }
+a, button { color: inherit; font: inherit; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
+h1, h2, p { margin: 0; font-weight: 400; }
+h1 span, h2 span { display: block; }
+
+.visual, .visual img, .visual canvas { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; }
+.visual img { object-fit: cover; object-position: 50% 50%; }
+.visual canvas { opacity: 0; }
+.rendered .visual canvas { opacity: 1; }
+.rendered .visual img { visibility: hidden; }
+
+/* 上の一行 */
+header {
+  position: fixed; z-index: 3; top: max(18px, env(safe-area-inset-top)); left: var(--side); right: var(--side);
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 13px; letter-spacing: .12em; transition: opacity .8s, color .8s;
+}
+header a, header button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; border: 0; text-decoration: none; cursor: pointer; }
+header a { font-size: 16px; }
+header div { display: flex; gap: clamp(18px, 2.4vw, 34px); }
+header button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: .5em; text-decoration-thickness: 1px; }
+.gone header:not(:hover, :focus-within), .gone .progress { opacity: 0; }
+.progress { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor; transform-origin: left; transform: scaleX(var(--p, 0)); opacity: .5; transition: opacity .8s; }
+.film header { text-shadow: 0 0 9px rgba(10, 11, 15, .7), 0 0 2px rgba(10, 11, 15, .5); }
+.light header, .light .progress { color: #211f1d; }
+.film.light header { text-shadow: none; }
+
+/* 言葉は縦に。 */
+main { position: relative; z-index: 1; }
+.film .chapter { height: calc(var(--length) * 1svh); }
+.film .say {
+  --on: 0;
+  position: fixed; top: 0; bottom: 0; right: clamp(40px, 11vw, 190px); height: fit-content; margin: auto 0; white-space: nowrap;
+  writing-mode: vertical-rl;
+  font-size: clamp(13px, min(max(18px, 1.72vw), 3.7svh), 27px); line-height: 2.35; letter-spacing: .14em;
+  opacity: var(--on); filter: blur(calc((1 - var(--on)) * 9px)); pointer-events: none;
+  text-shadow: 0 0 2px rgba(var(--shade), .5), 0 0 16px rgba(var(--shade), .75), 0 0 40px rgba(var(--shade), .6);
+}
+.film .say.left { right: auto; left: clamp(40px, 11vw, 190px); }
+.film .dark { --shade: 236, 239, 244; color: #1e1d1f; }
+
+.film .ink { --shade: 236, 239, 244; color: #1e1d1f; }
+
+/* はじまり */
+.opening { color: #211f1d; }
+.title { position: relative; }
+.film .opening .title { height: 100svh; }
+.film .opening h1 {
+  --size: clamp(40px, min(6.2vw, 10.2svh), 108px);
+  position: absolute; top: 14svh; left: calc(clamp(40px, 7vw, 130px) + clamp(15px, 1.28vw, 20px) * 9); writing-mode: vertical-rl; white-space: nowrap;
+  font-size: var(--size); line-height: 1.34; letter-spacing: .06em;
+}
+.film .opening h1 span + span { padding-top: 1.1em; }
+.film .opening .lead {
+  position: absolute; left: clamp(40px, 7vw, 130px); top: 15svh; white-space: nowrap;
+  writing-mode: vertical-rl; font-size: clamp(15px, 1.28vw, 20px); line-height: 2.3; letter-spacing: .14em;
+}
+.enter { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; letter-spacing: .12em; text-decoration: none; }
+.film .enter { position: absolute; left: clamp(40px, 7vw, 130px); bottom: 5svh; }
+.film .enter::after { content: ''; width: 1px; height: 46px; margin-left: 18px; background: currentColor; transform-origin: top; animation: fall 3.4s cubic-bezier(.6, 0, .2, 1) infinite; }
+@keyframes fall { 0% { transform: scaleY(0); } 45% { transform: none; opacity: 1; } 100% { transform: translateY(18px); opacity: 0; } }
+
+/* おわり */
+.film .closing { height: auto; min-height: 100svh; display: flex; align-items: center; justify-content: flex-end; padding: 110px var(--side) 70px; }
+.closing .title { width: min(46vw, 610px); line-height: 2.15; font-size: clamp(15px, 1.2vw, 18px); letter-spacing: .06em; }
+.film .closing .title { opacity: var(--end, 0); }
+.closing h2 { font-size: clamp(34px, 4.4vw, 68px); line-height: 1.4; letter-spacing: .05em; margin-bottom: .7em; }
+.closing p { margin-bottom: 1.5em; }
+.closing nav { display: flex; flex-direction: column; align-items: flex-start; margin: 2.2em 0; }
+.closing nav a { min-height: 44px; display: inline-flex; align-items: center; text-underline-offset: .5em; text-decoration-thickness: 1px; }
+.closing nav a:hover { text-decoration-thickness: 2px; }
+.closing .note { font-size: 13px; line-height: 1.95; letter-spacing: .04em; color: #a5a29d; margin: 0; }
+
+@media (max-aspect-ratio: 85/100) {
+  .film .say { right: 26px; top: 14svh; bottom: auto; margin: 0; font-size: clamp(15px, min(4.7vw, 2.9svh), 26px); line-height: 2.05; letter-spacing: .1em; }
+  .film .say.left { left: 26px; }
+  .film .opening h1 { left: auto; right: 24px; top: 88px; font-size: min(15.4vw, 9.4svh); line-height: 1.26; }
+  .film .opening h1 span + span { padding-top: 1.2em; }
+  .film .opening .lead { left: 26px; top: 92px; font-size: clamp(14px, 3.75vw, 18px); line-height: 2.05; letter-spacing: .1em; }
+  .film .enter { left: 0; bottom: 4svh; padding: 4px 22px 4px 26px; color: #fff; background: rgba(16, 17, 22, .72); }
+  .closing .title { width: 100%; }
+  .film .closing { align-items: flex-start; padding-top: 60svh; }
+  .closing .title br { display: none; }
+  header { font-size: 12px; letter-spacing: .08em; }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .film .opening .lead { font-size: min(15px, 3.6svh); }
+  .film .enter { left: auto; right: var(--side); padding: 0 18px; color: #fff; background: rgba(16, 17, 22, .72); }
+  .film .say { top: 48px; font-size: min(18px, 3.4svh); }
+}
+
+/* 動かない版 */
+.calm .enter::after { animation: none; }
+.calm .say { filter: none; }
+
+/* 映像が使えないとき */
+html:not(.film) .chapter { padding: 0 var(--side); }
+html:not(.film) .visual { position: static; }
+html:not(.film) .visual img { position: static; height: 62vh; display: block; }
+html:not(.film) .opening { color: inherit; padding-top: 48px; }
+html:not(.film) .say, html:not(.film) .lead { margin: 2.6em 0; line-height: 2.1; font-size: 18px; }
+html:not(.film) .closing { padding-bottom: 60px; }
+html:not(.film) header { position: absolute; color: #211f1d; }
+@media print { .visual, header { display: none; } }

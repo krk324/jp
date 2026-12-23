@@ -1,4 +1,4 @@
-@font-face { font-family: 'Experience Mincho'; src: url('./mincho.woff2?v=07d7a3f518ac') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Experience Mincho'; src: url('./mincho.woff2?v=8beeabf69e81') format('woff2'); font-weight: 400; font-display: swap; }
 
 :root {
   --ink: #e9e7e3; --shade: 4, 5, 10;
