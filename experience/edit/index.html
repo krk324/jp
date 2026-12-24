@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; frame-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#e6e7e6">
+<title>体験の文章を直す｜河畠 輝</title>
+<link rel="icon" href="../../images/favicon.png">
+<link rel="stylesheet" href="./edit.css?v=06f075f47f5d">
+</head>
+<body>
+<header>
+  <h1>体験の文章を直す</h1>
+  <nav aria-label="直すページ">
+    <button type="button" data-page="first" aria-pressed="true">一度目の体験</button>
+    <button type="button" data-page="second" aria-pressed="false">二度目の体験</button>
+  </nav>
+  <div class="act">
+    <button type="button" id="copy" hidden>直した文章をコピー</button>
+    <button type="button" id="publish" disabled>公開する</button>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+</header>
+
+<div class="desk">
+  <main id="fields" aria-label="文章"></main>
+  <aside id="proof" aria-label="仕上がり">
+    <div class="sizes">
+      <button type="button" data-size="phone" aria-pressed="true">スマホ</button>
+      <button type="button" data-size="wide" aria-pressed="false">パソコン</button>
+      <button type="button" id="close">文章に戻る</button>
+    </div>
+    <div class="stage"><iframe id="film" title="仕上がりの確認"></iframe></div>
+  </aside>
+</div>
+
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title">この内容で公開しますか</h2>
+  <div id="changes"></div>
+  <div class="answers"><button type="button" class="yes" id="yes">公開する</button><button type="button" data-close>まだ直す</button></div>
+</dialog>
+
+<dialog id="key" aria-labelledby="key-title">
+  <h2 id="key-title">公開には、GitHubの鍵が必要です</h2>
+  <p>本人だけが公開できるようにするためのものです。用意するのは最初の一度だけです。</p>
+  <ol>
+    <li><a id="make" target="_blank" rel="noopener noreferrer">GitHubの鍵を作るページを開く</a>。サイトを管理しているアカウント（krk324）でログインします。</li>
+    <li>「Token name」が空なら、好きな名前を入れます。「Expiration」は鍵の期限です。切れたら、同じ手順で作り直します。</li>
+    <li>「Repository access」で「Only select repositories」を選び、<b>krk324/jp</b> だけを選びます。</li>
+    <li>「Permissions」に「Contents」がなければ加え、「Read and write」にします。</li>
+    <li>「Generate token」を押し、表示された <b>github_pat_</b> で始まる文字をコピーして、下に貼り付けます。</li>
+  </ol>
+  <label for="token">GitHubの鍵</label>
+  <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+  <label class="keep"><input id="keep" type="checkbox" checked> この端末に覚えておく（自分だけが使う端末のとき）</label>
+  <p id="wrong" role="alert"></p>
+  <p class="quiet">鍵はGitHubにだけ送ります。人には見せず、チャットにも貼らないでください。</p>
+  <div class="answers"><button type="button" class="yes" id="use">この鍵を使う</button><button type="button" data-close>やめる</button></div>
+</dialog>
+
+<footer><button type="button" id="forget" hidden>この端末から鍵を消す</button></footer>
+<script type="module" src="./edit.js?v=9cb8a3e9a9cd"></script>
+</body>
+</html>

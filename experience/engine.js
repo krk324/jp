@@ -402,7 +402,8 @@ function show() {
   button.textContent = playing ? '音を止める' : '音を聴く';
 }
 async function sing(touched) {
-  if (playing || trying || !wanted || document.hidden) return;
+  // Inside the editing page (./edit/) the film is only a proof, and stays silent.
+  if (playing || trying || !wanted || document.hidden || parent !== window) return;
   trying = true;
   try {
     // Inside a touch both have to be asked for before anything is waited on.
