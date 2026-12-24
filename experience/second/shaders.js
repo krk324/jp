@@ -515,7 +515,7 @@ void main(){
   float g=dot(c,vec3(.24,.66,.10));
   c*=1.-.18*(1.-.7*g)*smoothstep(.55,1.75,length(v));
   // Where something is being said, the picture steps back a little.
-  c*=1.-quiet.x*smoothstep(-.25,-.80,v.x)-quiet.y*smoothstep(.25,.80,v.x)-quiet.z*smoothstep(-.10,.45,v.y);
+  c*=1.-quiet.x*smoothstep(-.25,-.80,v.x)-min(quiet.y*smoothstep(.25,.80,v.x),.95)-quiet.z*smoothstep(-.10,.45,v.y);
   c=mix(c,vec3(1.)*(g*.6+.55),clamp(glare,0.,1.))*(1.+glare); if(off>.0) c*=1.-smoothstep(.80,1.,off);
   if(lids>.001){
     float open=(1.-lids)*1.55, gap=open-.34*(1.-lids)*v.x*v.x-abs(v.y+.10*lids), k=.03+.48*lids*(1.-lids);

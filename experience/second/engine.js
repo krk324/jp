@@ -1,6 +1,6 @@
-// 世界を創り合った日。 One long shot again. `s` is the chapter plus how far into
+// 意識で世界を共同創造した日。 One long shot again. `s` is the chapter plus how far into
 // it the reader has scrolled, and everything below is a function of it.
-import * as shaders from './shaders.js?v=c8955929c25c';
+import * as shaders from './shaders.js?v=0b164128ea03';
 import * as forms from './forms.js?v=c1c5ff44a87c';
 
 const {min, max, abs, sin, cos, PI, sqrt, exp, floor, round} = Math;
@@ -334,6 +334,9 @@ function draw(s, time, flow, breath, now = 0) {
   if (s > 11.34 && s < 11.97) for (const w of chapters[11].words) if (w.dark) q2[w.left ? 0 : 1] = max(q2[w.left ? 0 : 1], w.on);
   v.pale = tall ? [0, 0, .62 * max(...q2)] : [.72 * q2[0], .72 * q2[1], 0];
   v.quiet = tall ? [0, 0, .58 * max(...q)] : [.66 * q[0], .66 * q[1], 0];
+  // Where the room breaks into bright dots, the last words need a darker wall behind them.
+  if (s > 15.6 && s < 16) v.quiet = tall ? [0, .86 * q[1], .52 * q[1]] : [0, 1.12 * q[1], 0];
+  if (s > 4.74 && s < 5) v.quiet = tall ? [0, .62 * q[1], .60 * q[1]] : [0, .86 * q[1], 0];
 
   const city = v.cityShow > .002;
   gl.bindFramebuffer(gl.FRAMEBUFFER, depthOn(view.world, city));

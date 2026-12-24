@@ -1,4 +1,4 @@
-@font-face { font-family: 'Experience Mincho'; src: url('./mincho.woff2?v=d64c3f470d9a') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Experience Mincho'; src: url('./mincho.woff2?v=90a1c67a965e') format('woff2'); font-weight: 400; font-display: swap; }
 
 :root {
   --ink: #e9e7e3; --shade: 4, 5, 10;
@@ -61,7 +61,7 @@ main { position: relative; z-index: 1; }
 .title { position: relative; }
 .film .opening .title { height: 100svh; }
 .film .opening h1 {
-  --size: clamp(40px, min(6.2vw, 10.2svh), 108px);
+  --size: clamp(28px, min(6.2vw, 9.1svh), 108px);
   position: absolute; top: 14svh; left: calc(clamp(40px, 7vw, 130px) + clamp(15px, 1.28vw, 20px) * 11); writing-mode: vertical-rl; white-space: nowrap;
   font-size: var(--size); line-height: 1.34; letter-spacing: .06em;
 }
@@ -90,7 +90,7 @@ main { position: relative; z-index: 1; }
 @media (max-aspect-ratio: 85/100) {
   .film .say { right: 26px; top: 14svh; bottom: auto; margin: 0; font-size: clamp(15px, min(4.7vw, 2.9svh), 26px); line-height: 2.05; letter-spacing: .1em; }
   .film .say.left { left: 26px; }
-  .film .opening h1 { left: auto; right: 24px; top: 88px; font-size: min(15.4vw, 9.4svh); line-height: 1.26; }
+  .film .opening h1 { left: auto; right: 24px; top: 88px; font-size: min(15.4vw, 7.2svh); line-height: 1.26; }
   .film .opening h1 span + span { padding-top: 1.2em; }
   .film .opening .lead { left: 26px; top: 92px; font-size: clamp(14px, 3.75vw, 18px); line-height: 2.05; letter-spacing: .1em; }
   .film .enter { left: 0; bottom: 4svh; padding: 4px 22px 4px 26px; color: #fff; background: rgba(16, 17, 22, .72); }
