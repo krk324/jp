@@ -441,7 +441,7 @@ async function prepare() {
   for (const [i, pose] of [[2, 'sit'], [4, 'stand'], [6, 'hold']]) {
     const {place: at, normal} = forms.body(pose, N); put(i, at, 4); put(i + 1, normal, 4, gl.BYTE); await pause();
   }
-  try { await [...document.fonts].at(-1).load(); /* the page's own characters, the last face in the sheet */ } catch { /* another serif will do */ }
+  try { await document.fonts.load("40px 'Experience Mincho'", 'クンナー世界word'); } catch { /* another serif will do */ }
   put(8, forms.word(counts[WORD]), 4); await pause();
   put(9, forms.language(N), 4);
   ready = true; stillAt = -1;
@@ -495,8 +495,7 @@ function show() {
   button.textContent = playing ? '音を止める' : '音を聴く';
 }
 async function sing(touched) {
-  // Inside the editing page (./edit/) the film is only a proof, and stays silent.
-  if (playing || trying || !wanted || document.hidden || parent !== window) return;
+  if (playing || trying || !wanted || document.hidden) return;
   trying = true;
   try {
     // Inside a touch both have to be asked for before anything is waited on.
