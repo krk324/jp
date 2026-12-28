@@ -1,0 +1,11 @@
+# Keep GitHub Pages/Jekyll 3 default exclusions and omit development instructions.
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - node_modules
+  - vendor/bundle/
+  - vendor/cache/
+  - vendor/gems/
+  - vendor/ruby/
+  - CNAME
+  - AGENTS.md
